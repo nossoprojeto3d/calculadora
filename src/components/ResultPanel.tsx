@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowCounterClockwise, BookmarkSimple, Check, CheckCircle, Copy, FilePdf, PencilSimple, Storefront, Warning, WhatsappLogo } from "@phosphor-icons/react";
-import { brl, simboloMoeda, buildWhatsAppText, formatGrams, formatPrintTime, piecesLabel, sanitizeDecimal, whatsAppHref, type CalcResult } from "../lib/calc";
+import { brl, lucroPct, simboloMoeda, buildWhatsAppText, formatGrams, formatPrintTime, piecesLabel, sanitizeDecimal, whatsAppHref, type CalcResult } from "../lib/calc";
 import { buildClientWhatsAppText, clientWhatsAppHref, getClientDetails, hasStoreBranding } from "../lib/cliente";
 import { exportClientPdf, exportPdf } from "../lib/pdf";
 import { KEYS, read, track, write } from "../lib/storage";
@@ -244,12 +244,13 @@ export function ResultPanel({ calc, onJumpTo, onOpenSettings }: { calc: Calculat
                 <dl className="mt-5 grid grid-cols-3 gap-2 rp-mt">
                   {[
                     { k: t("Custo"), v: brl(r.totalCost) },
-                    { k: t("Lucro"), v: brl(r.profit), accent: r.profit >= 0, danger: r.profit < 0 },
+                    { k: t("Lucro"), v: brl(r.profit), sub: lucroPct(r), accent: r.profit >= 0, danger: r.profit < 0 },
                     { k: t("Lucro/hora"), v: r.totalHours > 0 ? brl(r.profit / r.totalHours) : "-", danger: r.profit < 0 },
                   ].map((s) => (
                     <div key={s.k} className="rp-stat rounded-2xl bg-surface-2 px-3 py-3" style={{ boxShadow: "inset 0 0 0 1px var(--line)" }}>
                       <dt className="text-[12.5px] text-ink-3">{s.k}</dt>
                       <dd className={`num mt-1 truncate text-[15px] font-medium sm:text-[16px] ${s.accent ? "text-accent-text" : s.danger ? "text-danger" : ""}`}>{s.v}</dd>
+                      {"sub" in s && s.sub && <dd className={`num mt-0.5 truncate text-[12.5px] ${s.danger ? "text-danger" : "text-ink-3"}`} title={t("{pct} sobre o custo", { pct: s.sub })} aria-label={t("{pct} sobre o custo", { pct: s.sub })}>{s.sub}</dd>}
                     </div>
                   ))}
                 </dl>

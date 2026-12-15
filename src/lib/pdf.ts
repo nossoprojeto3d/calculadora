@@ -5,7 +5,7 @@
    Dois PDFs com o mesmo estilo: o completo (igual à V3) e o do cliente.
    ========================================================= */
 
-import { brl, buildStoreSignatureLine, formatDuration, formatGrams, piecesLabel, type CalcResult, type StoreSettings } from "./calc";
+import { brl, buildStoreSignatureLine, lucroComPct, formatDuration, formatGrams, piecesLabel, type CalcResult, type StoreSettings } from "./calc";
 import { formatDate, type ClientDetails } from "./cliente";
 import { t, localeDatas } from "./i18n";
 import { DEFAULT_JOB_NAME } from "./data";
@@ -224,7 +224,7 @@ export async function exportPdf(r: CalcResult, settings: StoreSettings) {
     });
   }
   pdf.row(t("Custo total"), brl(r.totalCost));
-  pdf.row(t("Lucro"), brl(r.profit));
+  pdf.row(t("Lucro"), lucroComPct(r));
   pdf.gap(4);
 
   if (plate) pdf.priceCard(t("Preço por peça sugerido"), r.finalPrice, { label: t("Total ({pecas})", { pecas: piecesLabel(r.quantity) }), value: r.plateTotal });

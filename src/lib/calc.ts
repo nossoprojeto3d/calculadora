@@ -623,6 +623,16 @@ export function formatDuration(totalMinutes: number) {
 
 /** Gramas com no máximo 1 casa: "6", "2,3". */
 export const formatGrams = (g: number) => g.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+/** Lucro em % sobre o custo total (a mesma base da margem digitada), ex.: "35%" ou "12,5%". Sem custo: null. */
+export function lucroPct(r: Pick<CalcResult, "profit" | "totalCost">): string | null {
+  if (!(r.totalCost > 0)) return null;
+  return `${((r.profit / r.totalCost) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+}
+/** "R$ 12,00 (35% sobre o custo)": lucro com o % para o orçamento completo (WhatsApp/Copiar e PDF). */
+export function lucroComPct(r: Pick<CalcResult, "profit" | "totalCost">): string {
+  const pct = lucroPct(r);
+  return pct ? `${brl(r.profit)} (${t("{pct} sobre o custo", { pct })})` : brl(r.profit);
+}
 
 /** "20 peças" */
 export const piecesLabel = (qty: number) => qty === 1 ? t("{n} peça", { n: qty }) : t("{n} peças", { n: qty });
@@ -669,7 +679,7 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
     `⚡ ${t("Energia")}: ${brl(r.energyCost)} (${r.energyKwh.toFixed(2).replace(".", ",")} kWh)`,
     ...proLines,
     `📦 ${t("Custo total")}: ${brl(r.totalCost)}`,
-    `📈 ${t("Lucro")}: ${brl(r.profit)}`,
+    `📈 ${t("Lucro")}: ${lucroComPct(r)}`,
     ``,
     `✅ *${t("Preço por peça")}: ${brl(r.finalPrice)}*`,
     `🧮 *${t("Total")} (${piecesLabel(r.quantity)}): ${brl(r.plateTotal)}*`,
@@ -685,7 +695,7 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
     `⚡ ${t("Energia")}: ${brl(r.energyCost)} (${t("{kwh} kWh consumidos", { kwh: r.energyKwh.toFixed(2).replace(".", ",") })})`,
     ...proLines,
     `📦 ${t("Custo total")}: ${brl(r.totalCost)}`,
-    `📈 ${t("Lucro")}: ${brl(r.profit)}`,
+    `📈 ${t("Lucro")}: ${lucroComPct(r)}`,
     ``,
     `✅ *${t("Preço final")}: ${brl(r.finalPrice)}*`,
   ];

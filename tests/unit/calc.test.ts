@@ -3,7 +3,7 @@
 // (gerados por tests/parity); o motor novo precisa dar exatamente o mesmo.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { brl, calculate, defaultStoreSettings, moedaAtiva, sanitizeDecimal, simboloMoeda, smartRoundUp, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
+import { brl, calculate, lucroComPct, defaultStoreSettings, moedaAtiva, sanitizeDecimal, simboloMoeda, smartRoundUp, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
 import { buildClientWhatsAppText, getClientDetails } from "../../src/lib/cliente";
 
@@ -39,6 +39,13 @@ describe("motor de cálculo", () => {
     expect(sanitizeDecimal("abc12,3,4")).toBe("12.34");
   });
 
+  it("lucro no orçamento completo mostra o % sobre o custo", () => {
+    expect(lucroComPct({ profit: 35, totalCost: 100 })).toBe(`${brl(35)} (35% sobre o custo)`);
+    expect(lucroComPct({ profit: 49.61, totalCost: 77.67 })).toBe(`${brl(49.61)} (63,9% sobre o custo)`);
+    expect(lucroComPct({ profit: -5, totalCost: 50 })).toBe(`${brl(-5)} (-10% sobre o custo)`);
+    expect(lucroComPct({ profit: 10, totalCost: 0 })).toBe(brl(10));
+  });
+
   it(`${amostra.length} cenários dão o mesmo resultado da V3`, () => {
     for (const { scenario, v3 } of amostra) {
       const { r, href } = run(scenario);
@@ -50,7 +57,10 @@ describe("motor de cálculo", () => {
       expect(r.profit).toBe(v3.result.profit);
       expect(r.proCosts.map((c) => ({ id: c.id, rawValue: c.rawValue, value: c.value, adType: c.adType })))
         .toEqual(v3.result.proCosts.map((c: any) => ({ ...c, adType: c.adType ?? undefined })));
-      expect(href).toBe(v3.href);
+      // única diferença da V3 (15/12/2026): o lucro leva o % sobre o custo ao lado do valor
+      const lucroV3 = encodeURIComponent(`📈 Lucro: ${brl(r.profit)}\n`);
+      expect(v3.href).toContain(lucroV3);
+      expect(href).toBe(v3.href.replace(lucroV3, encodeURIComponent(`📈 Lucro: ${lucroComPct(r)}\n`)));
     }
   });
 });

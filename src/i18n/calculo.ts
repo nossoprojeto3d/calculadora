@@ -25,6 +25,7 @@ export const calculo: Traducoes = {
   "Energia": ["Energia", "Energía", "Energy"],
   "Custo total": ["Custo total", "Costo total", "Total cost"],
   "Lucro": ["Lucro", "Ganancia", "Profit"],
+  "{pct} sobre o custo": ["{pct} sobre o custo", "{pct} sobre el costo", "{pct} over cost"],
   "Preço por peça": ["Preço por peça", "Precio por pieza", "Price per part"],
   "Total": ["Total", "Total", "Total"],
   "Tempo de impressão": ["Tempo de impressão", "Tiempo de impresión", "Print time"],
