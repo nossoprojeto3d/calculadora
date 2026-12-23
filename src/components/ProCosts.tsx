@@ -28,9 +28,9 @@ export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSet
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 empty:hidden">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 empty:hidden">
         {PRO_COSTS.filter(isOn).map((cost) => (
-          <div key={cost.id} className="cartao flex flex-col gap-3" data-field={proFieldId(cost.id)}>
+          <div key={cost.id} className="cartao flex flex-col gap-3 md:last:odd:col-span-2" data-field={proFieldId(cost.id)}>
             <h3 className="text-[16px] font-semibold">{t(cost.label)}</h3>
             <CostBody cost={cost} calc={calc} hasError={state.errors.includes(proFieldId(cost.id))} onOpenSettings={onOpenSettings} />
           </div>

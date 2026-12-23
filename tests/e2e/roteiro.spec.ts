@@ -615,12 +615,27 @@ test("% de lucro: fora da tela, mas na mensagem completa", async ({ page }) => {
   expect(decodeURIComponent(href!)).toContain("(150% sobre o custo)");
 });
 
-test("Dados para o cliente fica alinhado com as outras seções", async ({ page }) => {
+test("layout: seções alinhadas entre si e cartões da mesma linha com a mesma altura", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: /Dados para o cliente/ }).click();
-  const bordas = (id: string) => page.locator(`[data-field=${id}] .field-box`).evaluate((e) => {
+  await page.getByText("Profissional", { exact: true }).first().click();
+  for (const nome of ["Desgaste da máquina", "Mão de obra", "Margem de falha", "Taxa Shopee"]) {
+    const custo = page.getByRole("switch", { name: nome });
+    if ((await custo.getAttribute("aria-checked")) !== "true") await custo.click();
+  }
+  const barra = page.getByRole("button", { name: /Dados para o cliente/ });
+  await barra.click();
+  const bordas = (seletor: string) => page.locator(seletor).first().evaluate((e) => {
     const r = e.getBoundingClientRect();
     return [Math.round(r.left), Math.round(r.right)];
   });
-  expect(await bordas("clientName")).toEqual(await bordas("jobName"));
+  const certo = await bordas("[data-field=jobName] .field-box");
+  for (const s of ["#secao-pro", "#secao-lucro", "#secao-cliente", "#secao-cliente button[aria-expanded]", "[data-field=clientName] .field-box"]) expect(await bordas(s), s).toEqual(certo);
+  await expect.poll(() => page.locator("#secao-pro .cartao").evaluateAll((cartoes) => {
+    const linhas = new Map<number, Set<number>>();
+    for (const c of cartoes) {
+      const r = c.getBoundingClientRect(), y = Math.round(r.top);
+      linhas.set(y, (linhas.get(y) ?? new Set()).add(Math.round(r.height)));
+    }
+    return [...linhas.values()].every((alturas) => alturas.size === 1);
+  })).toBe(true);
 });

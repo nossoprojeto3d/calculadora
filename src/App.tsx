@@ -434,7 +434,7 @@ export default function App() {
               </div>
               {marginKind === "pct"
                 ? (
-                  <div className="-mt-3 flex flex-col gap-2">
+                  <div className="-mt-2 flex flex-col gap-2">
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                       {MARGIN_SHORTCUTS.map((m) => (
                         <button key={m} type="button" className="chip num !px-0" aria-pressed={!marginCustom && str("marginPct") === String(m)}
@@ -457,7 +457,7 @@ export default function App() {
               <label className="-mt-1.5 flex min-h-[44px] cursor-pointer items-center gap-3 [&_.switch-root]:origin-right [&_.switch-root]:scale-[.8]">
                 <span className="flex-1">
                   <span className="block text-[14px] font-medium text-ink-2">{v.roundToggle ? t("Arredondar para ,99 acima") : t("Sem arredondamento")}</span>
-                  <span className="block text-[13px] text-ink-3">{t("Ex.: {de} vira {para}", { de: brl(45.24), para: brl(45.99) })}</span>
+                  <span className="hint block">{t("Ex.: {de} vira {para}", { de: brl(45.24), para: brl(45.99) })}</span>
                 </span>
                 <Switch id="roundToggle" checked={v.roundToggle === true} onChange={(x) => set("roundToggle", x)} label={t("Arredondar para ,99")} />
               </label>
@@ -599,12 +599,12 @@ function ClientSection({ calc }: { calc: ReturnType<typeof useCalculator> }) {
     <section id="secao-cliente" className="min-w-0" aria-labelledby="secao-cliente-title">
       <div>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="secao-cliente-campos"
-          className="flex min-h-[44px] w-full items-center gap-3 text-left">
+          className="field-box min-h-[64px] w-full gap-3 py-2.5 text-left">
           <span className="flex-1">
-            <span id="secao-cliente-title" className="block text-[20px] font-bold leading-tight">{t("Dados para o cliente")}</span>
-            <span className="block text-[13px] text-ink-3">{t("Opcional. Só no orçamento do cliente.")}</span>
+            <span id="secao-cliente-title" className="block text-[17px] font-bold leading-tight">{t("Dados para o cliente")}</span>
+            <span className="hint mt-0.5 block">{t("Opcional. Só no orçamento do cliente.")}</span>
           </span>
-          <CaretDown size={18} className={`shrink-0 text-ink-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+          <CaretDown size={18} className={`shrink-0 text-accent-text transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
         </button>
         <AnimatePresence initial={false}>
           {open && (
