@@ -105,12 +105,20 @@ export const telas: Traducoes = {
   // Lucro
   "Seu lucro": ["O seu lucro", "Tu ganancia", "Your profit"],
   "Margem de lucro": ["Margem de lucro", "Margen de ganancia", "Profit margin"],
-  "Margem em %": ["Margem em %", "Margen en %", "Margin in %"],
-  "Ou valor fixo": ["Ou valor fixo", "O valor fijo", "Or a fixed amount"],
-  "Use a % ou o valor fixo. Ao preencher um, o outro fica bloqueado.": [
-    "Use a % ou o valor fixo. Ao preencher um, o outro fica bloqueado.",
-    "Usa el % o el valor fijo. Al completar uno, el otro se bloquea.",
-    "Use the % or the fixed amount. Filling in one locks the other.",
+  "Como você quer lucrar?": ["Como quer lucrar?", "¿Cómo quieres ganar?", "How do you want to profit?"],
+  "Porcentagem": ["Percentagem", "Porcentaje", "Percentage"],
+  "Valor fixo": ["Valor fixo", "Valor fijo", "Fixed amount"],
+  "Ou digite a sua": ["Ou escreva a sua", "O escribe el tuyo", "Or type your own"],
+  "Lucro por peça": ["Lucro por peça", "Ganancia por pieza", "Profit per piece"],
+  "Quanto você ganha em cima do custo. Com 100%, o lucro é igual ao custo.": [
+    "Quanto ganha em cima do custo. Com 100%, o lucro é igual ao custo.",
+    "Cuánto ganas sobre el costo. Con 100%, la ganancia es igual al costo.",
+    "How much you earn on top of the cost. At 100%, profit equals cost.",
+  ],
+  "Esse valor entra inteiro como lucro em cada peça.": [
+    "Este valor entra inteiro como lucro em cada peça.",
+    "Este valor entra completo como ganancia en cada pieza.",
+    "This full amount is added as profit on each piece.",
   ],
   "Arredondar para ,99 acima": ["Arredondar para ,99 acima", "Redondear hacia arriba a ,99", "Round up to ,99"],
   "Sem arredondamento": ["Sem arredondamento", "Sin redondeo", "No rounding"],

@@ -161,7 +161,8 @@ export default function App() {
 
   /** Leva até um campo (com foco), descontando o cabeçalho fixo. */
   const jumpTo = useCallback((id: string) => {
-    const target = document.getElementById(id === "printTime" ? "printHours" : id === "margin" ? "marginPct" : id);
+    const target = document.getElementById(id === "printTime" ? "printHours" : id === "margin" ? "marginPct" : id)
+      ?? (id.startsWith("margin") ? document.getElementById("marginFixed") : null);
     if (!target) return;
     const block = target.closest("[data-field]") || target;
     // foco antes da rolagem: no Safari, focar depois cancela a rolagem suave
@@ -215,6 +216,16 @@ export default function App() {
 
   const pctFilled = str("marginPct").trim() !== "";
   const fixedFilled = str("marginFixed").trim() !== "";
+  // o campo preenchido manda; vazio, vale a última escolha (apagar para redigitar não troca de campo)
+  const [marginChoice, setMarginChoice] = useState<"pct" | "fixed">("pct");
+  const marginKind = fixedFilled ? "fixed" : pctFilled ? "pct" : marginChoice;
+  useEffect(() => { setMarginChoice(marginKind); }, [marginKind]);
+  const chooseMargin = (kind: "pct" | "fixed") => {
+    if (kind === marginKind) return;
+    set(kind === "pct" ? "marginFixed" : "marginPct", "");
+    if (kind === "pct" && settings.marginPct) set("marginPct", settings.marginPct);
+    setMarginChoice(kind);
+  };
   const isPro = state.mode === "profissional";
   // várias peças na mesa: tempo e peso passam a ser da mesa inteira
   const qty = getPlateQty(v);
@@ -409,24 +420,29 @@ export default function App() {
             </AnimatePresence>
 
             <Section id="secao-lucro" title={t("Seu lucro")}>
-              <div className="flex flex-col gap-2" data-field="marginPct">
-                <span className="label">{t("Margem de lucro")}</span>
-                <div className="flex flex-wrap gap-2">
-                  {MARGIN_SHORTCUTS.map((m) => (
-                    <button key={m} type="button" className="chip num min-w-[60px]" aria-pressed={pctFilled && str("marginPct") === String(m)}
-                      onClick={() => set("marginPct", String(m))}>{m}%</button>
+              <div className="flex flex-col gap-2">
+                <span className="label" id="margin-kind">{t("Como você quer lucrar?")}</span>
+                <div className="versoes" role="radiogroup" aria-labelledby="margin-kind">
+                  {([["pct", t("Porcentagem")], ["fixed", t("Valor fixo")]] as const).map(([kind, label]) => (
+                    <button key={kind} type="button" role="radio" aria-checked={marginKind === kind} onClick={() => chooseMargin(kind)}>{label}</button>
                   ))}
                 </div>
+                {marginKind === "pct" && (
+                  <div className="flex flex-wrap gap-2">
+                    {MARGIN_SHORTCUTS.map((m) => (
+                      <button key={m} type="button" className="chip num min-w-[60px]" aria-pressed={pctFilled && str("marginPct") === String(m)}
+                        onClick={() => set("marginPct", String(m))}>{m}%</button>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <InputField id="marginPct" label={t("Margem em %")} suffix="%" placeholder="100" disabled={fixedFilled}
-                  value={str("marginPct")} onChange={(x) => set("marginPct", x)} error={state.errors.includes("margin") ? " " : null} />
-                <InputField id="marginFixed" label={t("Ou valor fixo")} prefix={simboloMoeda()} placeholder="15,00" disabled={pctFilled}
-                  value={str("marginFixed")} onChange={(x) => set("marginFixed", x)} error={state.errors.includes("margin") ? " " : null} />
-              </div>
-              {err("margin")
-                ? <p className="error-text -mt-2" role="alert">{err("margin")}</p>
-                : <p className="hint -mt-2">{t("Use a % ou o valor fixo. Ao preencher um, o outro fica bloqueado.")}</p>}
+              {marginKind === "pct"
+                ? <InputField key="pct" id="marginPct" label={t("Ou digite a sua")} suffix="%" placeholder="100"
+                    value={str("marginPct")} onChange={(x) => set("marginPct", x)} error={err("margin")}
+                    hint={t("Quanto você ganha em cima do custo. Com 100%, o lucro é igual ao custo.")} />
+                : <InputField key="fixed" id="marginFixed" label={t("Lucro por peça")} prefix={simboloMoeda()} placeholder="15,00"
+                    value={str("marginFixed")} onChange={(x) => set("marginFixed", x)} error={err("margin")}
+                    hint={t("Esse valor entra inteiro como lucro em cada peça.")} />}
 
               <label className="cartao flex min-h-[56px] cursor-pointer items-center gap-3 !py-2">
                 <span className="flex-1">

@@ -497,3 +497,23 @@ test("kWh sem impostos: avisa no campo, corrige o valor salvo e some de vez", as
   await page.fill("#kwhPrice", "0,70");
   await expect(aviso).toHaveCount(0);
 });
+
+test("lucro: escolher entre porcentagem e valor fixo, sem apagar nada", async ({ page }) => {
+  await page.goto("./");
+  await fillBasic(page);
+  await page.locator("#roundToggle").click();
+  const cost = (await price(page)) / 2.5; // 150%
+  await page.getByRole("radio", { name: "Valor fixo" }).click();
+  await expect(page.locator("#marginPct")).toHaveCount(0);
+  await page.locator("#calcBtn").click();
+  await expect(page.locator("#marginFixed")).toBeFocused(); // vazio: leva ao campo que está na tela
+  await page.fill("#marginFixed", "15");
+  expect(await price(page)).toBeCloseTo(cost + 15, 8);
+  await page.fill("#marginFixed", ""); // apagar para redigitar não muda de campo
+  await page.fill("#marginFixed", "8");
+  expect(await price(page)).toBeCloseTo(cost + 8, 8);
+  await page.getByRole("radio", { name: "Porcentagem" }).click();
+  await expect(page.locator("#marginPct")).toHaveValue("");
+  await page.getByRole("button", { name: "100%", exact: true }).click();
+  expect(await price(page)).toBeCloseTo(cost * 2, 8);
+});
