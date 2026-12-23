@@ -58,7 +58,8 @@ Em `src/lib/data.ts`:
 1. **Filamento** = gramas ÷ 1000 × preço por kg, somando cada cor com o preço dela.
    A purga digitada custa o preço médio das cores. Se o peso veio do arquivo
    fatiado, a purga já está nele e não entra de novo
-2. **Energia** = potência (W) ÷ 1000 × horas × valor do kWh com impostos
+2. **Energia** = (potência (W) ÷ 1000 × horas + 0,1 kWh de aquecimento por mesa) ×
+   valor do kWh com impostos. ABS, ASA, PC e nylon usam 1,5 × a potência
    (potência = consumo médio em PLA + 50% de folga: se errar, erra para mais)
 3. **Custos do negócio** (modo Profissional): desgaste, mão de obra, margem de
    falha (% sobre filamento + energia), embalagem e insumos entram na base do lucro.

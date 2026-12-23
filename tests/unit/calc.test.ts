@@ -144,6 +144,34 @@ describe("orçamento para o cliente", () => {
   });
 });
 
+describe("energia", () => {
+  const settings = defaultStoreSettings();
+  const kwh = (printer: string, material: string, hours = "10", extra: [string, string][] = []) => {
+    let s: FormState = initialFormState(settings, "basico", {});
+    const campos: [string, string][] = [["printerSelect", printer], ["kwhPrice", "1.10"], ["materialSelect", material], ["pricePerKg", "100"],
+      ["printHours", hours], ["printMinutes", "0"], ["printGrams", "50"], ["marginPct", "100"], ...extra];
+    for (const [id, value] of campos) s = formReducer(s, { type: "set", id, value });
+    return calculate(s.values, s.mode, settings, null, null)!.energyKwh;
+  };
+
+  it("PLA e PETG: potência × horas + 0,1 kWh de aquecimento", () => {
+    expect(kwh("a1-combo", "pla-basic")).toBeCloseTo(0.145 * 10 + 0.1, 10);
+    expect(kwh("a1-combo", "petg-basic")).toBeCloseTo(0.145 * 10 + 0.1, 10);
+  });
+
+  it("ABS, ASA, PC e nylon: mais 50%, e cobrem o gasto informado pelo fabricante", () => {
+    for (const m of ["abs", "asa", "pc", "pa-nylon"]) expect(kwh("a1-combo", m), m).toBeCloseTo(0.145 * 1.5 * 10 + 0.1, 10);
+    expect(kwh("x2d", "pc")).toBeGreaterThan(5.5); // 550 W
+    expect(kwh("h2d", "pc")).toBeGreaterThan(3.95); // 395 W
+    expect(kwh("pr-mk4s", "abs")).toBeGreaterThan(1.2); // 120 W
+    expect(kwh("pr-core-one", "abs")).toBeGreaterThan(1.1); // 110 W
+  });
+
+  it("Outra impressora: a potência digitada vale como está", () => {
+    expect(kwh("custom", "abs", "10", [["customPrinterPower", "200"]])).toBeCloseTo(0.2 * 10 + 0.1, 10);
+  });
+});
+
 describe("peças na mesa", () => {
   const settings = { ...defaultStoreSettings(), hourlyRate: "30" };
   function plate(qty: string, extra: FormAction[] = [], mode: "basico" | "profissional" = "basico") {
@@ -186,8 +214,10 @@ describe("peças na mesa", () => {
     const one = piece();
     expect(r.quantity).toBe(20);
     expect(r.filamentCost).toBeCloseTo(one.filamentCost, 10);
-    expect(r.energyCost).toBeCloseTo(one.energyCost, 10);
-    expect(r.finalPrice).toBe(one.finalPrice);
+    // o aquecimento é um por mesa: dividido entre as peças, sai mais barato que imprimir uma a uma
+    expect(r.energyCost).toBeCloseTo(plate("1").r.energyCost / 20, 10);
+    expect(r.energyCost).toBeLessThan(one.energyCost);
+    expect(r.finalPrice).toBe(smartRoundUp((r.filamentCost + r.energyCost) * 2));
     expect(r.plateTotal).toBe(Math.round(r.finalPrice * 20 * 100) / 100);
     expect(r.pieceGrams).toBe(6);
     expect(r.pieceMinutes).toBeCloseTo(15, 10);
@@ -203,18 +233,14 @@ describe("peças na mesa", () => {
       { type: "toggle", cost: "shopee", on: true, settings },
     ]);
     const { r } = plate("20", costs, "profissional");
-    const one = piece([
-      { type: "toggle", cost: "labor", on: true, settings },
-      { type: "set", id: "proLabor", value: "1" },
-      { type: "toggle", cost: "packaging", on: true, settings },
-      { type: "set", id: "proPackaging", value: "1.5" },
-      { type: "toggle", cost: "shopee", on: true, settings },
-    ], "profissional");
     const value = (x: typeof r, id: string) => x.proCosts.find((c) => c.id === id)!.value;
     expect(value(r, "labor")).toBeCloseTo(0.5, 10); // 20min × R$30/h ÷ 20
     expect(value(r, "packaging")).toBe(1.5);
-    expect(value(r, "shopee")).toBe(value(one, "shopee"));
-    expect(r.finalPrice).toBe(one.finalPrice);
+    // 20% + R$ 4,50 sobre o preço de cada peça (a V3 arredonda a taxa em centavos)
+    const base = (r.filamentCost + r.energyCost + 0.5 + 1.5) * 2;
+    const fee = Number((((base + 4.5) / 0.8) * 0.2 + 4.5).toFixed(2));
+    expect(value(r, "shopee")).toBe(fee);
+    expect(r.finalPrice).toBe(smartRoundUp(base + fee));
   });
 
   it("desgaste automático é dividido entre as peças", () => {

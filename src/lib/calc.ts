@@ -11,7 +11,7 @@
    ========================================================= */
 
 import {
-  CUSTOM_PRINTER_ID, CUSTOM_PRINTER_LIFESPAN_HOURS, DEFAULT_HOURLY_RATE, DEFAULT_JOB_NAME,
+  CUSTOM_PRINTER_ID, CUSTOM_PRINTER_LIFESPAN_HOURS, DEFAULT_HOURLY_RATE, DEFAULT_JOB_NAME, ENERGY,
   GROUP1_PRO_COST_IDS, MATERIALS, MELI_DEFAULT_SETTINGS, MELI_PRICE_THRESHOLD, PRINTERS, PRO_COSTS,
   SHOPEE_TIERS, type FeeTier, type ProCost, type ProCostId,
 } from "./data";
@@ -243,6 +243,17 @@ function proCostValue(cost: ProCost, rawValue: number, baseCost: number, hourlyR
 }
 
 /**
+ * Energia por peça, em kWh: potência × horas + aquecimento (um por mesa).
+ * A potência digitada em "Outra impressora" vale como está, sem o fator dos
+ * materiais quentes.
+ */
+function computeEnergyKwh(v: FormValues, printer: { id: string; power: number }, totalHours: number, qty: number) {
+  if (totalHours <= 0) return 0;
+  const hot = printer.id !== CUSTOM_PRINTER_ID && MATERIALS.some((m) => m.hot && m.id === str(v, "materialSelect"));
+  return (printer.power / 1000) * (hot ? ENERGY.hotFactor : 1) * totalHours + ENERGY.heatUpKwh / qty;
+}
+
+/**
  * "Base" das fórmulas reversas de Shopee e Mercado Livre: custo material +
  * custos do grupo 1 + lucro + frete. Nunca inclui as taxas de marketplace;
  * o imposto vai pelo taxRate, no denominador.
@@ -258,7 +269,7 @@ export function computeMarketplaceFeeBase(v: FormValues, mode: Mode, settings: S
   const kwhPrice = parseFloat(str(v, "kwhPrice")) || 0;
 
   const filamentCost = computeFilament(v, qty).cost;
-  const energyCost = ((printer.power / 1000) * totalHours) * kwhPrice;
+  const energyCost = computeEnergyKwh(v, printer, totalHours, qty) * kwhPrice;
   const baseCost = filamentCost + energyCost;
 
   const hourlyRate = getEffectiveHourlyRate(settings).rate;
@@ -502,8 +513,8 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
   const kwhPrice = parseFloat(str(v, "kwhPrice")) || 0;
   const shouldRound = bool(v, "roundToggle");
 
-  // 2) energia (kWh) = (potência / 1000) × horas
-  const energyKwh = (printer.power / 1000) * totalHours;
+  // 2) energia (kWh) = (potência / 1000) × horas + aquecimento
+  const energyKwh = computeEnergyKwh(v, printer, totalHours, qty);
   // 3) custo de energia = kWh × valor do kWh
   const energyCost = energyKwh * kwhPrice;
   // 4) custo material = filamento + energia

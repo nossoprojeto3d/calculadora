@@ -60,11 +60,21 @@ export const PRINTERS: Printer[] = [
 export const CUSTOM_PRINTER_ID = "custom";
 export const CUSTOM_PRINTER_LIFESPAN_HOURS = 8000;
 
+// Energia além da potência × horas (as fontes estão no CLAUDE.md)
+export const ENERGY = {
+  /** kWh para aquecer mesa e bico, uma vez por mesa impressa */
+  heatUpKwh: 0.1,
+  /** multiplica a potência das impressoras da lista nos materiais com `hot` */
+  hotFactor: 1.5,
+};
+
 export interface Material {
   id: string;
   group: string;
   name: string;
   pricePerKg: number | null;
+  /** pede mesa e câmara mais quentes: gasta mais energia que o PLA */
+  hot?: true;
 }
 
 // Filamentos (preço médio por kg em R$), agrupados por tipo.
@@ -76,10 +86,10 @@ export const MATERIALS: Material[] = [
   { id: "pla-cf",      group: "PLA",        name: "PLA-CF (fibra de carbono)", pricePerKg: 179.90 },
   { id: "petg-basic",  group: "Engenharia", name: "PETG Basic",  pricePerKg: 109.90 },
   { id: "petg-cf",     group: "Engenharia", name: "PETG-CF",     pricePerKg: 169.90 },
-  { id: "abs",         group: "Engenharia", name: "ABS",         pricePerKg: 99.90 },
-  { id: "asa",         group: "Engenharia", name: "ASA",         pricePerKg: 129.90 },
-  { id: "pc",          group: "Engenharia", name: "PC (policarbonato)", pricePerKg: 199.90 },
-  { id: "pa-nylon",    group: "Engenharia", name: "PA / Nylon",  pricePerKg: 249.90 },
+  { id: "abs",         group: "Engenharia", name: "ABS",         pricePerKg: 99.90, hot: true },
+  { id: "asa",         group: "Engenharia", name: "ASA",         pricePerKg: 129.90, hot: true },
+  { id: "pc",          group: "Engenharia", name: "PC (policarbonato)", pricePerKg: 199.90, hot: true },
+  { id: "pa-nylon",    group: "Engenharia", name: "PA / Nylon",  pricePerKg: 249.90, hot: true },
   { id: "tpu-95a",     group: "Flexível",   name: "TPU 95A",     pricePerKg: 149.90 },
   { id: "outro",       group: "Outro",      name: "Outro (personalizado)", pricePerKg: null },
 ];
