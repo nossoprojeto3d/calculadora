@@ -29,9 +29,38 @@ function run(sc: { settings: StoreSettings | null; actions: any[] }) {
 }
 
 describe("motor de cálculo", () => {
-  it("energia usa o pico em 110 V da impressora", () => {
-    const watts = Object.fromEntries(PRINTERS.map((p) => [p.id, p.power]));
-    expect(watts).toMatchObject({ "a1-combo": 350, "a1-mini": 150, p1s: 350, p2s: 1000, "x1-carbon": 350, x2d: 1100, h2d: 1320 });
+  it("energia usa o consumo médio com 50% de folga", () => {
+    // consumo médio em PLA (W); as fontes estão no CLAUDE.md
+    const medias: Record<string, number> = {
+      "a1-combo": 95,
+      "a1-mini": 80,
+      "a2l": 145,
+      "p1p": 110,
+      "p1s": 105,
+      "p2s": 200,
+      "x1-carbon": 105,
+      "x2d": 250,
+      "h2s": 200,
+      "h2d": 197,
+      "h2c": 200,
+      "cr-ender3-v3-se": 135,
+      "cr-ender3-v3-ke": 155,
+      "cr-k1c": 144,
+      "cr-k1-max": 175,
+      "cr-k2-plus": 249,
+      "el-neptune4": 158,
+      "el-neptune4-pro": 158,
+      "el-centauri": 160,
+      "pr-mk4s": 80,
+      "pr-core-one": 90,
+      "ac-kobra3": 205,
+      "ac-kobra-s1": 180,
+      "ff-ad5m": 130,
+      "ff-ad5m-pro": 130,
+      "qd-q1-pro": 200,
+      "sv-sv06": 108,
+    };
+    for (const p of PRINTERS) expect(p.power, p.id).toBe(Math.ceil((medias[p.id] * 1.5) / 5) * 5);
     // o texto da lista mostra a mesma potência que entra na conta
     for (const p of PRINTERS) expect(p.desc.startsWith(`${p.power}W`), p.id).toBe(true);
   });

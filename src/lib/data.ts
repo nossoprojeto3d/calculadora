@@ -10,7 +10,7 @@ export interface Printer {
   id: string;
   brand: string;
   name: string;
-  /** potência (W) do cálculo de energia: o pico em 110 V informado pelo fabricante */
+  /** potência (W) do cálculo de energia: consumo médio em PLA + 50% de folga, de 5 em 5 W */
   power: number;
   desc: string;
   /** preço médio de mercado (R$), usado no desgaste automático */
@@ -20,39 +20,39 @@ export interface Printer {
 }
 
 export const PRINTERS: Printer[] = [
-  { id: "a1-combo",   brand: "Bambu Lab", name: "Bambu Lab A1 Combo",   power: 350,  desc: "350W · Multicolor com AMS",                avgPurchasePrice: 4400,  avgLifespanHours: 8000 },
-  { id: "a1-mini",    brand: "Bambu Lab", name: "Bambu Lab A1 Mini",    power: 150,  desc: "150W · Compacta, ideal para peças pequenas", avgPurchasePrice: 2900,  avgLifespanHours: 8000 },
-  { id: "a2l",        brand: "Bambu Lab", name: "Bambu Lab A2L",        power: 1000, desc: "1000W · Grande formato, estrutura aberta com kit de corte opcional", avgPurchasePrice: 5500,  avgLifespanHours: 8500 },
-  { id: "p1p",        brand: "Bambu Lab", name: "Bambu Lab P1P",        power: 350,  desc: "350W · Estrutura aberta, alta velocidade",  avgPurchasePrice: 4800,  avgLifespanHours: 10000 },
-  { id: "p1s",        brand: "Bambu Lab", name: "Bambu Lab P1S",        power: 350,  desc: "350W · Câmara fechada, alta velocidade",    avgPurchasePrice: 7500,  avgLifespanHours: 10000 },
-  { id: "p2s",        brand: "Bambu Lab", name: "Bambu Lab P2S",        power: 1000,  desc: "1000W · Sucessora da P1S, extrusora servo e detecção de falhas por IA", avgPurchasePrice: 6500,  avgLifespanHours: 10000 },
-  { id: "x1-carbon",  brand: "Bambu Lab", name: "Bambu Lab X1 Carbon",  power: 350, desc: "350W · Topo de linha, lidar ativo",        avgPurchasePrice: 13000, avgLifespanHours: 12000 },
-  { id: "x2d",        brand: "Bambu Lab", name: "Bambu Lab X2D",        power: 1100, desc: "1100W · Sucessora da X1 Carbon, dupla extrusora e câmara aquecida", avgPurchasePrice: 8500,  avgLifespanHours: 12000 },
-  { id: "h2s",        brand: "Bambu Lab", name: "Bambu Lab H2S",        power: 1250, desc: "1250W · Grande formato, bico único, linha profissional H", avgPurchasePrice: 15000, avgLifespanHours: 12000 },
-  { id: "h2d",        brand: "Bambu Lab", name: "Bambu Lab H2D",        power: 1320, desc: "1320W · Dupla extrusora, plataforma de manufatura pessoal, corte e gravação opcionais", avgPurchasePrice: 22500, avgLifespanHours: 13000 },
-  { id: "h2c",        brand: "Bambu Lab", name: "Bambu Lab H2C",        power: 1250, desc: "1250W · Topo de linha, 6 bicos intercambiáveis (sistema Vortek)", avgPurchasePrice: 29000, avgLifespanHours: 13000 },
+  { id: "a1-combo",   brand: "Bambu Lab", name: "Bambu Lab A1 Combo",   power: 145,  desc: "145W · Multicolor com AMS",                avgPurchasePrice: 4400,  avgLifespanHours: 8000 },
+  { id: "a1-mini",    brand: "Bambu Lab", name: "Bambu Lab A1 Mini",    power: 120,  desc: "120W · Compacta, ideal para peças pequenas", avgPurchasePrice: 2900,  avgLifespanHours: 8000 },
+  { id: "a2l",        brand: "Bambu Lab", name: "Bambu Lab A2L",        power: 220, desc: "220W · Grande formato, estrutura aberta com kit de corte opcional", avgPurchasePrice: 5500,  avgLifespanHours: 8500 },
+  { id: "p1p",        brand: "Bambu Lab", name: "Bambu Lab P1P",        power: 165,  desc: "165W · Estrutura aberta, alta velocidade",  avgPurchasePrice: 4800,  avgLifespanHours: 10000 },
+  { id: "p1s",        brand: "Bambu Lab", name: "Bambu Lab P1S",        power: 160,  desc: "160W · Câmara fechada, alta velocidade",    avgPurchasePrice: 7500,  avgLifespanHours: 10000 },
+  { id: "p2s",        brand: "Bambu Lab", name: "Bambu Lab P2S",        power: 300,  desc: "300W · Sucessora da P1S, extrusora servo e detecção de falhas por IA", avgPurchasePrice: 6500,  avgLifespanHours: 10000 },
+  { id: "x1-carbon",  brand: "Bambu Lab", name: "Bambu Lab X1 Carbon",  power: 160, desc: "160W · Topo de linha, lidar ativo",        avgPurchasePrice: 13000, avgLifespanHours: 12000 },
+  { id: "x2d",        brand: "Bambu Lab", name: "Bambu Lab X2D",        power: 375, desc: "375W · Sucessora da X1 Carbon, dupla extrusora e câmara aquecida", avgPurchasePrice: 8500,  avgLifespanHours: 12000 },
+  { id: "h2s",        brand: "Bambu Lab", name: "Bambu Lab H2S",        power: 300, desc: "300W · Grande formato, bico único, linha profissional H", avgPurchasePrice: 15000, avgLifespanHours: 12000 },
+  { id: "h2d",        brand: "Bambu Lab", name: "Bambu Lab H2D",        power: 300, desc: "300W · Dupla extrusora, plataforma de manufatura pessoal, corte e gravação opcionais", avgPurchasePrice: 22500, avgLifespanHours: 13000 },
+  { id: "h2c",        brand: "Bambu Lab", name: "Bambu Lab H2C",        power: 300, desc: "300W · Topo de linha, 6 bicos intercambiáveis (sistema Vortek)", avgPurchasePrice: 29000, avgLifespanHours: 13000 },
 
-  { id: "cr-ender3-v3-se", brand: "Creality", name: "Creality Ender-3 V3 SE", power: 350,  desc: "350W · Entrada, cama aberta",                 avgPurchasePrice: 1500, avgLifespanHours: 6000 },
-  { id: "cr-ender3-v3-ke", brand: "Creality", name: "Creality Ender-3 V3 KE", power: 350,  desc: "350W · Klipper, alta velocidade",             avgPurchasePrice: 2000, avgLifespanHours: 6000 },
-  { id: "cr-k1c",          brand: "Creality", name: "Creality K1C",           power: 350,  desc: "350W · Câmara fechada, bico endurecido",       avgPurchasePrice: 3500, avgLifespanHours: 8000 },
-  { id: "cr-k1-max",       brand: "Creality", name: "Creality K1 Max",        power: 1000, desc: "1000W · Grande formato, câmara fechada",       avgPurchasePrice: 5500, avgLifespanHours: 8000 },
-  { id: "cr-k2-plus",      brand: "Creality", name: "Creality K2 Plus Combo", power: 1200, desc: "1200W · Grande formato, multicolor com CFS",   avgPurchasePrice: 9500, avgLifespanHours: 10000 },
+  { id: "cr-ender3-v3-se", brand: "Creality", name: "Creality Ender-3 V3 SE", power: 205,  desc: "205W · Entrada, cama aberta",                 avgPurchasePrice: 1500, avgLifespanHours: 6000 },
+  { id: "cr-ender3-v3-ke", brand: "Creality", name: "Creality Ender-3 V3 KE", power: 235,  desc: "235W · Klipper, alta velocidade",             avgPurchasePrice: 2000, avgLifespanHours: 6000 },
+  { id: "cr-k1c",          brand: "Creality", name: "Creality K1C",           power: 220,  desc: "220W · Câmara fechada, bico endurecido",       avgPurchasePrice: 3500, avgLifespanHours: 8000 },
+  { id: "cr-k1-max",       brand: "Creality", name: "Creality K1 Max",        power: 265, desc: "265W · Grande formato, câmara fechada",       avgPurchasePrice: 5500, avgLifespanHours: 8000 },
+  { id: "cr-k2-plus",      brand: "Creality", name: "Creality K2 Plus Combo", power: 375, desc: "375W · Grande formato, multicolor com CFS",   avgPurchasePrice: 9500, avgLifespanHours: 10000 },
 
-  { id: "el-neptune4",     brand: "Elegoo", name: "Elegoo Neptune 4",       power: 310, desc: "310W · Klipper, cama aberta",                  avgPurchasePrice: 1500, avgLifespanHours: 6000 },
-  { id: "el-neptune4-pro", brand: "Elegoo", name: "Elegoo Neptune 4 Pro",   power: 310, desc: "310W · Klipper, cama com aquecimento por zonas", avgPurchasePrice: 1900, avgLifespanHours: 6000 },
-  { id: "el-centauri",     brand: "Elegoo", name: "Elegoo Centauri Carbon", power: 350, desc: "350W · CoreXY, câmara fechada",                avgPurchasePrice: 2700, avgLifespanHours: 8000 },
+  { id: "el-neptune4",     brand: "Elegoo", name: "Elegoo Neptune 4",       power: 240, desc: "240W · Klipper, cama aberta",                  avgPurchasePrice: 1500, avgLifespanHours: 6000 },
+  { id: "el-neptune4-pro", brand: "Elegoo", name: "Elegoo Neptune 4 Pro",   power: 240, desc: "240W · Klipper, cama com aquecimento por zonas", avgPurchasePrice: 1900, avgLifespanHours: 6000 },
+  { id: "el-centauri",     brand: "Elegoo", name: "Elegoo Centauri Carbon", power: 240, desc: "240W · CoreXY, câmara fechada",                avgPurchasePrice: 2700, avgLifespanHours: 8000 },
 
-  { id: "pr-mk4s",     brand: "Prusa", name: "Prusa MK4S",     power: 240, desc: "240W · Referência em confiabilidade",  avgPurchasePrice: 7500,  avgLifespanHours: 12000 },
-  { id: "pr-core-one", brand: "Prusa", name: "Prusa CORE One", power: 350, desc: "350W · CoreXY, câmara fechada",        avgPurchasePrice: 10500, avgLifespanHours: 12000 },
+  { id: "pr-mk4s",     brand: "Prusa", name: "Prusa MK4S",     power: 120, desc: "120W · Referência em confiabilidade",  avgPurchasePrice: 7500,  avgLifespanHours: 12000 },
+  { id: "pr-core-one", brand: "Prusa", name: "Prusa CORE One", power: 135, desc: "135W · CoreXY, câmara fechada",        avgPurchasePrice: 10500, avgLifespanHours: 12000 },
 
-  { id: "ac-kobra3",   brand: "Anycubic", name: "Anycubic Kobra 3 Combo",  power: 400, desc: "400W · Multicolor com ACE Pro",       avgPurchasePrice: 3300, avgLifespanHours: 7000 },
-  { id: "ac-kobra-s1", brand: "Anycubic", name: "Anycubic Kobra S1 Combo", power: 400, desc: "400W · Câmara fechada, multicolor",   avgPurchasePrice: 4500, avgLifespanHours: 8000 },
+  { id: "ac-kobra3",   brand: "Anycubic", name: "Anycubic Kobra 3 Combo",  power: 310, desc: "310W · Multicolor com ACE Pro",       avgPurchasePrice: 3300, avgLifespanHours: 7000 },
+  { id: "ac-kobra-s1", brand: "Anycubic", name: "Anycubic Kobra S1 Combo", power: 270, desc: "270W · Câmara fechada, multicolor",   avgPurchasePrice: 4500, avgLifespanHours: 8000 },
 
-  { id: "ff-ad5m",     brand: "Flashforge", name: "Flashforge Adventurer 5M",     power: 350, desc: "350W · CoreXY compacta",          avgPurchasePrice: 2500, avgLifespanHours: 7000 },
-  { id: "ff-ad5m-pro", brand: "Flashforge", name: "Flashforge Adventurer 5M Pro", power: 350, desc: "350W · CoreXY, câmara fechada",   avgPurchasePrice: 3300, avgLifespanHours: 7000 },
+  { id: "ff-ad5m",     brand: "Flashforge", name: "Flashforge Adventurer 5M",     power: 195, desc: "195W · CoreXY compacta",          avgPurchasePrice: 2500, avgLifespanHours: 7000 },
+  { id: "ff-ad5m-pro", brand: "Flashforge", name: "Flashforge Adventurer 5M Pro", power: 195, desc: "195W · CoreXY, câmara fechada",   avgPurchasePrice: 3300, avgLifespanHours: 7000 },
 
-  { id: "qd-q1-pro", brand: "Qidi",  name: "Qidi Q1 Pro", power: 650, desc: "650W · Câmara aquecida",          avgPurchasePrice: 3300, avgLifespanHours: 8000 },
-  { id: "sv-sv06",   brand: "Sovol", name: "Sovol SV06",  power: 300, desc: "300W · Entrada, estilo Prusa",    avgPurchasePrice: 1400, avgLifespanHours: 6000 },
+  { id: "qd-q1-pro", brand: "Qidi",  name: "Qidi Q1 Pro", power: 300, desc: "300W · Câmara aquecida",          avgPurchasePrice: 3300, avgLifespanHours: 8000 },
+  { id: "sv-sv06",   brand: "Sovol", name: "Sovol SV06",  power: 165, desc: "165W · Entrada, estilo Prusa",    avgPurchasePrice: 1400, avgLifespanHours: 6000 },
 ];
 
 // "Outra impressora": potência (e, opcionalmente, o preço pago) informados

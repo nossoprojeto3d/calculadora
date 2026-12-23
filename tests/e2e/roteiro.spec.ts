@@ -65,9 +65,9 @@ test("2. modo Básico confere com a fórmula, e 5. arredonda para ,99", async ({
   await fillBasic(page);
   // filamento + energia + 150% de lucro
   const filament = (62.5 / 1000) * 119.9;
-  const energy = (350 / 1000) * 3.25 * 0.92;
+  const energy = (160 / 1000) * 3.25 * 0.92;
   const expected = (filament + energy) * 2.5;
-  expect(await price(page)).toBe(Math.floor(Math.round(expected * 100) / 100) + 0.99); // arredondado: 21,99
+  expect(await price(page)).toBe(Math.floor(Math.round(expected * 100) / 100) + 0.99); // arredondado: 19,99
   await page.locator("#roundToggle").click();
   expect(await price(page)).toBeCloseTo(expected, 10);
 });
@@ -84,7 +84,7 @@ test("3. modo Profissional: desgaste, mão de obra e embalagem sobem o preço", 
   await page.fill("#proLabor", "20"); // 20min × R$ 30/h = R$ 10
   await page.locator("#proPackagingToggle").click();
   await page.fill("#proPackaging", "3,50");
-  const base = (62.5 / 1000) * 119.9 + 0.35 * 3.25 * 0.92;
+  const base = (62.5 / 1000) * 119.9 + 0.16 * 3.25 * 0.92;
   const expected = (base + 2.44 + 10 + 3.5) * 2.5;
   const pro = await price(page);
   expect(pro).toBeCloseTo(expected, 10);
@@ -98,7 +98,7 @@ test("4. Shopee e Mercado Livre: o preço final cobre a comissão e o imposto", 
   await page.getByRole("tab", { name: "Profissional" }).click();
   await page.locator("#proTaxesToggle").click();
   await page.fill("#proTaxes", "6");
-  const costsAndProfit = ((62.5 / 1000) * 119.9 + 0.35 * 3.25 * 0.92) * 2.5;
+  const costsAndProfit = ((62.5 / 1000) * 119.9 + 0.16 * 3.25 * 0.92) * 2.5;
 
   await page.locator("#proShopeeToggle").click();
   // faixa automática: R$ 9 a R$ 79,99 (20% + R$ 4,50)
@@ -184,8 +184,8 @@ test("6b. abre orçamentos salvos pela V3", async ({ page }) => {
   await page.reload();
   await page.getByRole("button", { name: "Meus orçamentos" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Chaveiro V3/ }).click();
-  // (2,4178 + 0,1488 + 0,42 + 7,50 + 2) × 3 = 37,46 → 37,99
-  const base = (22 / 1000) * 109.9 + 0.15 * (1 + 10 / 60) * 0.85;
+  // (2,4178 + 0,1190 + 0,42 + 7,50 + 2) × 3 = 37,37 → 37,99
+  const base = (22 / 1000) * 109.9 + 0.12 * (1 + 10 / 60) * 0.85;
   const expected = Math.floor(Math.round((base + 0.42 + 7.5 + 2) * 3 * 100) / 100) + 0.99;
   expect(await price(page)).toBe(expected);
   await expect(page.locator("#proWear")).toHaveValue("0,42");
@@ -202,7 +202,7 @@ test("7. WhatsApp: link e emojis no texto (versão completa)", async ({ page }) 
   expect(text).toContain("🧾 *Orçamento — Peça personalizada*");
   expect(text).toContain("🖨️ Impressora: Bambu Lab P1S");
   expect(text).toContain("⚡ Energia: R$");
-  expect(text).toContain("✅ *Preço final: R$ 21,99*");
+  expect(text).toContain("✅ *Preço final: R$ 19,99*");
   expect(text).not.toContain("�");
 });
 
@@ -264,7 +264,7 @@ test("10. orçamento para o cliente: sem custos e com os dados da loja", async (
   expect(text).toContain("🧾 *Peça personalizada*");
   expect(text).toContain("🧵 Material: PLA Matte");
   expect(text).toContain("📅 Prazo: 5 dias úteis");
-  expect(text).toContain("💰 *Valor: R$ 21,99*");
+  expect(text).toContain("💰 *Valor: R$ 19,99*");
   expect(text).toMatch(/⏳ Válido até \d{2}\/\d{2}\/\d{4}/);
   expect(text).toContain("📝 Cor preta 🖤");
   for (const internal of ["Custo", "Lucro", "Energia", "Filamento", "Impressora"]) expect(text).not.toContain(internal);
@@ -428,7 +428,7 @@ test("16. idiomas e moeda: cabeçalho no computador, engrenagem no celular; pt-B
   const href = await page.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href");
   const text = decodeURIComponent(href!.split("text=")[1]).replace(/\u00a0/g, " ");
   expect(text).toContain("Custom part");
-  expect(text).toContain("R$ 21,99");
+  expect(text).toContain("R$ 19,99");
   expect(text).not.toContain("�");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -458,7 +458,7 @@ test("arquivo do fatiador preenche tempo, peso e cores, e a purga digitada entra
   await expect(page.locator("#printMinutes")).toHaveValue("26"); // 1516 s
   await expect(page.locator("#printGrams")).toHaveValue("10,87");
   await expect(page.locator("#extraG0")).toHaveValue("0,63");
-  const energy = (350 / 1000) * (26 / 60) * 0.92;
+  const energy = (160 / 1000) * (26 / 60) * 0.92;
   expect(await price(page)).toBeCloseTo((((10.87 + 0.63) / 1000) * 119.9 + energy) * 2.5, 8);
   // cor 2 com outro preço e 5 g de purga ao preço médio das duas
   await page.fill("#extraKg0", "200");
