@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import {
-  ArrowUpRight, CaretDown, ClockCounterClockwise, DownloadSimple, GearSix, ImageSquare, InstagramLogo, Minus, Play, Plus, Trash, X,
+  ArrowUpRight, ClockCounterClockwise, DownloadSimple, GearSix, ImageSquare, InstagramLogo, Minus, Play, Plus, Trash, X,
 } from "@phosphor-icons/react";
 import { CUSTOM_PRINTER_ID, KWH_LOW, KWH_REFERENCE } from "./lib/data";
 import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getPlateQty, moedaAtiva, simboloMoeda } from "./lib/calc";
@@ -598,19 +598,18 @@ function ClientSection({ calc }: { calc: ReturnType<typeof useCalculator> }) {
   return (
     <section id="secao-cliente" className="min-w-0" aria-labelledby="secao-cliente-title">
       <div>
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="secao-cliente-campos"
-          className="field-box min-h-[64px] w-full gap-3 py-2.5 text-left">
-          <span className="flex-1">
-            <span id="secao-cliente-title" className="block text-[17px] font-bold leading-tight">{t("Dados para o cliente")}</span>
-            <span className="hint mt-0.5 block">{t("Opcional. Só no orçamento do cliente.")}</span>
-          </span>
-          <CaretDown size={18} className={`shrink-0 text-accent-text transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <h2 id="secao-cliente-title" className="text-[20px] font-bold leading-tight">{t("Dados para o cliente")}</h2>
+        <p className="hint mt-1">{t("Opcional. Só no orçamento do cliente.")}</p>
+        <button id="secao-cliente-abrir" type="button" className="link-acao mt-0.5 min-h-[44px]" onClick={() => setOpen((o) => !o)}
+          aria-expanded={open} aria-controls="secao-cliente-campos" aria-labelledby="secao-cliente-title secao-cliente-abrir">
+          {!open && !filled && <Plus size={16} weight="bold" aria-hidden="true" />}
+          {open ? t("Esconder") : filled ? t("Ver dados preenchidos") : t("Adicionar nome, prazo e foto")}
         </button>
         <AnimatePresence initial={false}>
           {open && (
             <m.div id="secao-cliente-campos" key="campos" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
               exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }} className="-mx-1 overflow-hidden px-1">
-              <div className="flex flex-col gap-4 pb-1 pt-4">
+              <div className="flex flex-col gap-4 pb-1 pt-2">
                 <InputField id="clientName" kind="text" label={t("Para quem é")} placeholder={t("Ex: Maria")} autoComplete="off"
                   value={str("clientName")} onChange={(x) => set("clientName", x)} />
                 <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">

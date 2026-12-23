@@ -622,14 +622,16 @@ test("layout: seções alinhadas entre si e cartões da mesma linha com a mesma 
     const custo = page.getByRole("switch", { name: nome });
     if ((await custo.getAttribute("aria-checked")) !== "true") await custo.click();
   }
-  const barra = page.getByRole("button", { name: /Dados para o cliente/ });
-  await barra.click();
+  const abrir = page.getByRole("button", { name: /Dados para o cliente/ });
+  await expect(abrir).toHaveText("Adicionar nome, prazo e foto");
+  await abrir.click();
+  await expect(abrir).toHaveText("Esconder");
   const bordas = (seletor: string) => page.locator(seletor).first().evaluate((e) => {
     const r = e.getBoundingClientRect();
     return [Math.round(r.left), Math.round(r.right)];
   });
   const certo = await bordas("[data-field=jobName] .field-box");
-  for (const s of ["#secao-pro", "#secao-lucro", "#secao-cliente", "#secao-cliente button[aria-expanded]", "[data-field=clientName] .field-box"]) expect(await bordas(s), s).toEqual(certo);
+  for (const s of ["#secao-pro", "#secao-lucro", "#secao-cliente", "[data-field=clientName] .field-box"]) expect(await bordas(s), s).toEqual(certo);
   await expect.poll(() => page.locator("#secao-pro .cartao").evaluateAll((cartoes) => {
     const linhas = new Map<number, Set<number>>();
     for (const c of cartoes) {

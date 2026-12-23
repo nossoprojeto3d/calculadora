@@ -128,6 +128,9 @@ export const telas: Traducoes = {
 
   // Dados do cliente
   "Dados para o cliente": ["Dados para o cliente", "Datos para el cliente", "Customer details"],
+  "Adicionar nome, prazo e foto": ["Adicionar nome, prazo e foto", "Agregar nombre, plazo y foto", "Add name, deadline and photo"],
+  "Ver dados preenchidos": ["Ver dados preenchidos", "Ver datos completados", "Show filled details"],
+  "Esconder": ["Esconder", "Ocultar", "Hide"],
   "Opcional. Só no orçamento do cliente.": ["Opcional. Só no orçamento do cliente.", "Opcional. Solo en el presupuesto del cliente.", "Optional. Only on the customer's quote."],
   "Para quem é": ["Para quem é", "Para quién es", "Who it's for"],
   "Ex: Maria": ["Ex.: Maria", "Ej.: María", "E.g. Maria"],
