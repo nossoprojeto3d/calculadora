@@ -7,6 +7,26 @@ Stack: Vite + React + TypeScript + Tailwind v4, Motion (animações), Vaul (gave
 
 O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de mexer no cálculo.
 
+## Princípios (decisões do Junior)
+
+- Simplicidade vem primeiro: é o que os usuários elogiam. Função nova que pesa na tela não entra, mesmo pronta.
+- O cálculo é o ponto crítico. Na dúvida, erre para mais, para quem usa não vender no prejuízo.
+- O site é gratuito e tem público ativo: não quebre orçamentos nem configurações já salvos.
+- Mudança de layout: 3 opções em imagem (celular e computador), com recomendação, antes de implementar.
+
+## Versão atual: V5 "Etiqueta" (23/12/2026)
+
+O que mudou da V4 para cá (detalhes em Regras):
+
+- Visual novo: preço em etiqueta, primeiro na tela do celular; tema claro como padrão.
+- Shopee e Mercado Livre com as taxas atuais, faixa escolhida pelo preço e envio do Mercado Livre pelo peso.
+- Energia pelo consumo médio com folga, aquecimento, materiais quentes e kWh com impostos, com aviso quando o kWh parece baixo.
+- Lista só com impressoras de consumo confirmado.
+- Lucro em "Porcentagem" ou "Valor fixo", com atalhos e "Outra".
+- Tempo e peso preenchidos pelo arquivo fatiado, num link discreto.
+- Balão que apresenta as Configurações e máscara no WhatsApp da loja.
+- "1.500" digitado vale mil e quinhentos; o arredondamento aparece no orçamento completo.
+
 ## Comandos
 
 - `npm run dev`: servidor local com recarga ao vivo (também abre no celular pela rede).
@@ -17,10 +37,12 @@ O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de 
 
 ## Arquivos
 
-- `src/lib/data.ts`: dados (`PRINTERS`, `MATERIALS`, `PRO_COSTS`, `SHOPEE_TIERS`, `MELI_DEFAULT_SETTINGS`).
+- `src/lib/data.ts`: dados (`PRINTERS`, `MATERIALS`, `PRO_COSTS`, `SHOPEE_TIERS`, `MELI_COMMISSION`, `MELI_SHIPPING`, `ENERGY`, `KWH_REFERENCE`, `RETIRED_PRINTERS`).
 - `src/lib/calc.ts`: motor de cálculo, sem tela (fórmulas, validação, texto do WhatsApp).
-- `src/lib/cliente.ts`: orçamento para o cliente (texto do WhatsApp sem custos/lucro, com os dados da loja).
+- `src/lib/cliente.ts`: orçamento para o cliente (texto do WhatsApp sem custos/lucro, com os dados da loja) e a máscara do WhatsApp.
 - `src/lib/fatiador.ts` e `src/components/ArquivoFatiado.tsx`: tempo e peso do `.3mf` fatiado (Bambu Studio, OrcaSlicer) ou `.gcode` (também PrusaSlicer; do Cura só o tempo).
+- `src/components/Overlays.tsx`: avisos por cima da tela, como o balão das Configurações (`DicaConfig`).
+- `src/components/Parceiro.tsx`: banner do parceiro de filamento (link de afiliado), abaixo do orçamento.
 - `src/components/Acoes.tsx`: WhatsApp, copiar, PDF e salvar, usados pela etiqueta (computador) e pela barra fixa (celular).
 - `src/lib/form.ts`: comportamentos automáticos do formulário (preço/kg do material, desgaste). A faixa da Shopee/ML vem do preço (`pickTier` em `calc.ts`).
 - `src/lib/useCalculator.ts`: liga o formulário, as configurações, o resultado e "Meus orçamentos".
@@ -38,16 +60,17 @@ O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de 
 
 - Nada vai para servidor: orçamentos, configurações, tema e modo ficam no `localStorage`, com as mesmas chaves da V3. Cada abertura começa com um cálculo novo.
 - Imposto e taxas de marketplace incidem sobre o **preço final**: `preço = (custos + lucro + taxa fixa) ÷ (1 − comissão − imposto)`. Não mude a fórmula sem o usuário pedir.
-- Ao mexer em `src/lib/calc.ts` ou `src/lib/form.ts`, rode `npm test` e `npm run paridade`: os resultados precisam continuar iguais aos da V3.
+- Ao mexer em `src/lib/calc.ts` ou `src/lib/form.ts`, rode `npm test` e `npm run paridade`: os resultados precisam continuar iguais aos da V3, fora as diferenças já aprovadas (taxas de marketplace e energia).
 - Energia perto do real, errando para mais (23/12/2026, decisão do Junior): `power` é o **consumo médio em PLA + 50%**, arredondado para cima de 5 em 5 W, e o kWh é **com impostos**. As médias ficam no teste "energia usa o consumo médio" (`tests/unit/calc.test.ts`). O pico foi testado e descartado: só dura enquanto a mesa esquenta. Bambu (wiki, por fontes secundárias) e Prusa são do fabricante; K1C, K1 Max, K2 Plus, Centauri, Kobra 3 e S1 e Adventurer 5M, de medições publicadas. Só entra na lista impressora com média do fabricante ou medição publicada do próprio modelo. Ender-3 V3 SE e KE, Neptune 4 e 4 Pro, Adventurer 5M Pro, SV06 e Q1 Pro saíram por isso: estão em `RETIRED_PRINTERS` e, onde já estavam salvas, abrem como "Outra impressora" preenchida (não apague de lá). Materiais quentes (`hot` em `MATERIALS`: ABS, ASA, PC e nylon) usam 1,5 × a potência (`ENERGY.hotFactor`): cobre PC na X2D (550 W) e na H2D (395 W). Cada mesa soma 0,1 kWh de aquecimento (`ENERGY.heatUpKwh`, estimativa: 5 min a 1300 W), dividido entre as peças. A potência digitada em "Outra impressora" não leva o 1,5. A referência de R$ 1,10 é a média residencial da ANEEL sem impostos (R$ 0,85, InfoTarifas de junho/2026) com ICMS médio de 17,3% e PIS/Cofins de 5,2% (≈ R$ 1,08), arredondada para cima.
 - Lucro: "Porcentagem" ou "Valor fixo" (opção escolhida pelo Junior em 23/12/2026) mostra só o campo que vale; trocar limpa o outro. A % tem cinco atalhos e o sexto quadradinho ("Outra") é o próprio campo de digitar. Nunca voltar a travar um campo por causa do outro.
 - kWh abaixo de R$ 0,90 (`KWH_LOW`) mostra um aviso no próprio campo, só em real (opção escolhida pelo Junior). "Usar R$ 1,10" corrige também o valor das Configurações; "O meu está certo" grava `np3d_kwh_confirmed` e o aviso não volta.
 - Ao mudar a potência de uma impressora, ponha o valor antigo em `tests/potencias-v3.ts`: a comparação com a V3 roda com ele.
-- As taxas da Shopee e do Mercado Livre mudam com o tempo. Antes de alterar, confirme as regras atuais no site oficial e cite a fonte. A tabela de envio do Mercado Livre (`MELI_SHIPPING`) não abre para leitura automática: peça um print da ajuda/40538 ao Junior.
+- As taxas da Shopee e do Mercado Livre mudam com o tempo. Antes de alterar, confirme as regras atuais no site oficial e cite a fonte. A tabela de envio do Mercado Livre (`MELI_SHIPPING`) não abre para leitura automática: peça um print da ajuda/40538 ao Junior. Os valores atuais vieram de três cópias iguais (Hunter, Milewa e Terazi) e ainda não foram conferidos com o print.
+- Mercado Livre: comissão de 12% (Clássico) ou 17% (Premium) + envio pela tabela, conforme o preço e o peso. O peso é o da peça + 100 g de embalagem, ou o escolhido em "Mudar peso". Abaixo de R$ 19 o envio é no máximo metade do preço. Shopee: `SHOPEE_TIERS`, com a fonte oficial no comentário; abaixo de R$ 9 a taxa fixa é metade do preço.
 - O jsPDF vem do npm e só carrega no primeiro clique em "PDF" (import dinâmico).
 - Se adicionar um script ou domínio externo, atualize a CSP em `vite.config.ts`.
 - O orçamento para o cliente nunca pode mostrar custos, lucro, taxas ou valor-hora (o teste e2e 10 confere).
-- % de lucro (15/12/2026, pedido do Junior): no orçamento completo (Copiar/WhatsApp e PDF) o lucro sai como "R$ X (Y% sobre o custo)". Na tela aparece só o valor em dinheiro (23/12/2026: não voltar com o % ali). É sobre o **custo total** (`lucroPct`/`lucroComPct` em `calc.ts`), diferente do "lucro = N% do preço" da composição. O texto só difere da V3 nessa linha, na do arredondamento e na das cores (quando existem); o teste de paridade aceita. O do cliente não muda.
+- % de lucro (15/12/2026, pedido do Junior): no orçamento completo (Copiar/WhatsApp e PDF) o lucro sai como "R$ X (Y% sobre o custo)". Na tela aparece só o valor em dinheiro (23/12/2026: não voltar com o % ali). É sobre o **custo total** (`lucroPct`/`lucroComPct` em `calc.ts`), diferente do "lucro = N% do preço" da composição. O texto só difere da V3 nessa linha e na do arredondamento; o teste de paridade aceita. O do cliente não muda.
 - Moeda (botão do símbolo no cabeçalho no computador; Configurações → Moeda no celular): Real (padrão), Dólar ou Euro, em `StoreSettings.currency`. Só troca o símbolo e a formatação (`brl()` e `simboloMoeda()` em `calc.ts`, ligados por `usarMoeda()` no `useCalculator`); não converte valores. As médias de preço do filamento e das impressoras (desgaste) são em real, então só entram quando a moeda é Real. Shopee e Mercado Livre continuam em real. Nunca escreva "R$" fixo na tela: use `simboloMoeda()`.
 - Idiomas: Português (Brasil, padrão), Português (Portugal), Español e English (globo do cabeçalho no computador, Configurações no celular); a escolha fica em `np3d_lang` (pt-BR não grava nada). Todo texto visível passa por `t("texto em pt-BR")`, com a chave literal em aspas duplas; as traduções ficam em `src/i18n/*.ts` como `[pt-PT, es, en]`, com `{marcadores}` para valores. O teste `tests/unit/i18n.test.ts` falha se algum `t("...")` ou texto de `data.ts` exibido ficar sem tradução. O idioma só troca textos e o formato das datas (`localeDatas()`): moeda continua a das Configurações (real por padrão) e números no formato brasileiro. O texto em pt-BR é a chave: mudar um texto em pt-BR exige atualizar a linha dele no dicionário.
 - Texto digitado sempre entra como texto no React (nunca `dangerouslySetInnerHTML`). Mantenha isso.
@@ -70,7 +93,7 @@ O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de 
 
 ## Versões salvas
 
-A V4 "Grafite e Violeta" está na tag `backup-oficial-20261223`; a última V4, com as taxas corrigidas, é o commit `c8934fb`.
+A V4 "Grafite e Violeta" está na tag `backup-oficial-20261223`; a última V4, com as taxas corrigidas, é o commit `c8934fb`. A V5 ainda não tem tag de backup.
 
 As tags `estavel-2026-09-23` (V1, violeta/ciano), `backup-tons-dourados` (V2, preto e dourado) e `backup-pre-redesign-20261007` (V3, HTML/CSS/JS puros, antes da V4) são versões históricas. Não apague sem perguntar.
 
@@ -88,9 +111,14 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 8. PDF: clicar gera o arquivo.
 9. Em 375px, nenhum campo dá zoom e não há rolagem horizontal.
 10. "Compartilhar orçamento": "Mim (completo)" é o padrão e é igual à V3; "Cliente" não mostra custos, lucro nem taxas e leva nome do cliente, prazo, validade, observações, os dados/logo da loja e a foto da peça (só no PDF; a foto fica só na memória da página, não no `localStorage`).
+11. No computador, a coluna da direita (modo + orçamento) fica fixa e cabe na tela; ela compacta em até 3 níveis (`data-density`) conforme o conteúdo cresce.
 12. Profissional: ligar um custo e deixar vazio mantém o preço (sem esse custo), mostra "Falta preencher" e bloqueia WhatsApp/Copiar/PDF/Salvar; "Calcular" marca o campo em vermelho.
 13. Calculadoras de apoio (computador): os dois botões do cabeçalho começam desligados; cada um liga a sua; conta simples e soma de horas funcionam; o formulário segue usável com elas abertas. No celular os botões não aparecem.
 14. Preço de venda próprio: "Editar preço" troca o preço pelo digitado (lucro, Shopee/ML e imposto refeitos sobre ele), vai no WhatsApp/PDF do completo e do cliente, avisa "Abaixo do custo" quando dá prejuízo e "Usar sugerido" volta à fórmula.
 15. Foto da peça no computador: além de escolher o arquivo, aceita colar (Ctrl+V / ⌘V, ex.: print) e arrastar a imagem pro campo. No celular, só escolher.
-11. No computador, a coluna da direita (modo + orçamento) fica fixa e cabe na tela; ela compacta em até 3 níveis (`data-density`) conforme o conteúdo cresce.
 16. Arquivo do fatiador (`tests/unit/fatiado.gcode.3mf`): preenche tempo e peso total; arquivo que não serve avisa e não mexe em nada.
+17. Tema claro na primeira visita, mesmo com o aparelho no escuro; a escolha da pessoa fica salva.
+18. Balão das Configurações: aparece para quem nunca as abriu, depois do aviso de cookies, e some de vez ao abrir ou fechar.
+19. WhatsApp da loja: "62993152843" vira "(62) 99315-2843" ao digitar e no número já salvo.
+20. Lucro: na tela só o valor em dinheiro; o % aparece na mensagem e no PDF do completo.
+21. Mercado Livre: mudar o peso muda o envio e o preço.

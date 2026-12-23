@@ -50,7 +50,7 @@ Em `src/lib/data.ts`:
 - `MATERIALS`: filamentos agrupados por tipo, com o preço médio por kg (R$).
   O "Outro" fica sempre por último.
 - `PRO_COSTS`: custos do modo Profissional (textos de ajuda, atalhos e unidades).
-- `SHOPEE_TIERS` / `MELI_DEFAULT_SETTINGS`: comissões e taxas fixas dos
+- `SHOPEE_TIERS`, `MELI_COMMISSION` e `MELI_SHIPPING`: comissões e taxas fixas dos
   marketplaces. Confira as regras atuais de cada um antes de alterar.
 
 ## Como o preço é calculado
