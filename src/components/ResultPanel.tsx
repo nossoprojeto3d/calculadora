@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowCounterClockwise, CaretDown, CheckCircle, PencilSimple, Play, Storefront, Warning } from "@phosphor-icons/react";
-import { brl, lucroPct, hasRounding, simboloMoeda, formatGrams, formatPrintTime, piecesLabel, proFieldId, sanitizeDecimal, type CalcResult } from "../lib/calc";
+import { brl, hasRounding, simboloMoeda, formatGrams, formatPrintTime, piecesLabel, proFieldId, sanitizeDecimal, type CalcResult } from "../lib/calc";
 import { hasStoreBranding } from "../lib/cliente";
 import { track } from "../lib/storage";
 import type { Calculator } from "../lib/useCalculator";
@@ -209,14 +209,13 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
                     <m.div key="body" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.25 }}>
                       <dl className="mt-4 grid grid-cols-3 gap-3 rp-mt">
                         {[
-                          { k: t("Custo"), v: brl(r.totalCost), sub: "" },
-                          { k: t("Lucro"), v: brl(r.profit), sub: lucroPct(r) },
-                          { k: t("Lucro/hora"), v: r.totalHours > 0 ? brl(r.profit / r.totalHours) : "-", sub: "" },
+                          { k: t("Custo"), v: brl(r.totalCost) },
+                          { k: t("Lucro"), v: brl(r.profit) },
+                          { k: t("Lucro/hora"), v: r.totalHours > 0 ? brl(r.profit / r.totalHours) : "-" },
                         ].map((s) => (
                           <div key={s.k} className="min-w-0">
                             <dt className="text-[13px] text-ink-3">{s.k}</dt>
                             <dd className={`num truncate text-[16px] font-semibold ${r.profit < 0 && s.k !== t("Custo") ? "text-danger" : ""}`}>{s.v}</dd>
-                            {s.sub && <dd className="num rp-hide2 truncate text-[13px] text-ink-3" title={t("{pct} sobre o custo", { pct: s.sub })} aria-label={t("{pct} sobre o custo", { pct: s.sub })}>{s.sub}</dd>}
                           </div>
                         ))}
                       </dl>

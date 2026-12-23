@@ -583,3 +583,34 @@ test("lucro: escolher entre porcentagem e valor fixo, sem apagar nada", async ({
   await expect(page.locator("#marginPct")).toHaveValue("");
   expect(await price(page)).toBeCloseTo(cost * 1.5, 8);
 });
+
+test("WhatsApp da loja: máscara ao digitar, ao corrigir no meio e no número já salvo", async ({ page }) => {
+  await page.goto("./");
+  await page.evaluate(() => navigator.serviceWorker?.ready);
+  await page.evaluate(() => localStorage.setItem("np3d_store_settings", JSON.stringify({ whatsapp: "62993152843" })));
+  await page.reload();
+  await page.getByRole("button", { name: "Configurações", exact: true }).click();
+  await page.getByRole("button", { name: /Sua loja|Minha loja|loja/i }).first().click();
+  const campo = page.locator("#settingsWhatsapp");
+  await expect(campo).toHaveValue("(62) 99315-2843");
+  await campo.fill("");
+  await campo.pressSequentially("11987654321");
+  await expect(campo).toHaveValue("(11) 98765-4321");
+  // apaga o 7 e põe um 0 no lugar, sem o cursor pular
+  await campo.evaluate((e: HTMLInputElement) => e.setSelectionRange(8, 8));
+  await campo.press("Backspace");
+  await campo.press("0");
+  await campo.blur();
+  await expect(campo).toHaveValue("(11) 98065-4321");
+});
+
+test("% de lucro: fora da tela, mas na mensagem completa", async ({ page }) => {
+  await page.goto("./");
+  await fillBasic(page);
+  const detalhes = page.locator("[aria-controls=orcamento-detalhes]"); // no celular começam recolhidos
+  if (await detalhes.isVisible()) await detalhes.click();
+  const lucro = page.locator("#orcamento dl > div").filter({ has: page.getByText("Lucro", { exact: true }) });
+  await expect(lucro).toHaveText(/^Lucro\s*R\$\s[\d.,]+$/);
+  const href = await page.getByRole("link", { name: "Enviar no WhatsApp" }).getAttribute("href");
+  expect(decodeURIComponent(href!)).toContain("(150% sobre o custo)");
+});

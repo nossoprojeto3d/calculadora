@@ -624,7 +624,7 @@ export function formatDuration(totalMinutes: number) {
 /** Gramas com no máximo 1 casa: "6", "2,3". */
 export const formatGrams = (g: number) => g.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 /** Lucro em % sobre o custo total (a mesma base da margem digitada), ex.: "35%" ou "12,5%". Sem custo: null. */
-export function lucroPct(r: Pick<CalcResult, "profit" | "totalCost">): string | null {
+function lucroPct(r: Pick<CalcResult, "profit" | "totalCost">): string | null {
   if (!(r.totalCost > 0)) return null;
   return `${((r.profit / r.totalCost) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 }

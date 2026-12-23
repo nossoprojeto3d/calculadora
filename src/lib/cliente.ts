@@ -6,7 +6,7 @@
    A versão completa (calc.ts → buildWhatsAppText) continua igual à V3.
    ========================================================= */
 
-import { t } from "./i18n";
+import { idiomaAtivo, t } from "./i18n";
 import { brl, buildStoreSignatureLine, piecesLabel, type CalcResult, type FormValues, type StoreSettings } from "./calc";
 
 export interface ClientDetails {
@@ -55,3 +55,18 @@ export function buildClientWhatsAppText(r: CalcResult, d: ClientDetails, setting
 /** api.whatsapp.com direto (não wa.me): o redirecionamento do wa.me troca os emojis por "�". */
 export const clientWhatsAppHref = (r: CalcResult, d: ClientDetails, settings: StoreSettings) =>
   `https://api.whatsapp.com/send?text=${encodeURIComponent(buildClientWhatsAppText(r, d, settings))}`;
+
+/**
+ * "62993152843" vira "(62) 99315-2843". Só com o app em português do Brasil, e
+ * deixa como está o que não é um número brasileiro (texto junto, outro país).
+ */
+export function mascararWhatsApp(texto: string) {
+  if (idiomaAtivo() !== "pt-BR" || /[^\d\s()+.-]/.test(texto)) return texto;
+  let n = texto.replace(/\D/g, "").replace(/^0+/, "");
+  if (n.length >= 12 && n.startsWith("55")) n = n.slice(2);
+  else if (texto.trim().startsWith("+")) return texto;
+  if (n.length > 11) return texto;
+  if (n.length < 3) return n;
+  const meio = n[2] === "9" || n.length === 11 ? 7 : 6; // celular 5-4, fixo 4-4
+  return `(${n.slice(0, 2)}) ${n.slice(2, meio)}${n.length > meio ? `-${n.slice(meio)}` : ""}`;
+}

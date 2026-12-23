@@ -5,6 +5,7 @@ import { Drawer } from "vaul";
 import { X } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 import { brl } from "../lib/calc";
+import { mascararWhatsApp } from "../lib/cliente";
 import { t } from "../lib/i18n";
 
 /** true em telas de computador (layout em duas colunas). */
@@ -68,9 +69,11 @@ export function InputField({
           aria-describedby={describedBy}
           onChange={(e) => {
             if (kind === "decimal") setDraft(e.target.value.replace(/[^\d.,]/g, ""));
-            onChange(e.target.value);
+            // no meio do número, formata só ao sair: mudar o texto na hora joga o cursor para o fim
+            const { value: texto, selectionStart } = e.target;
+            onChange(kind === "tel" && selectionStart === texto.length ? mascararWhatsApp(texto) : texto);
           }}
-          onBlur={() => setDraft(null)}
+          onBlur={() => { setDraft(null); if (kind === "tel") onChange(mascararWhatsApp(value)); }}
         />
         {suffix && <span className="affix">{suffix}</span>}
       </div>

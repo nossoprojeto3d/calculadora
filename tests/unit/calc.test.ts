@@ -7,7 +7,7 @@ import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moe
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
 import { comPotenciasV3 } from "../potencias-v3";
 import { MELI_PRICE_STARTS, MELI_SHIPPING, MELI_WEIGHT_OPTIONS, PRINTERS, RETIRED_PRINTERS } from "../../src/lib/data";
-import { buildClientWhatsAppText, getClientDetails } from "../../src/lib/cliente";
+import { buildClientWhatsAppText, getClientDetails, mascararWhatsApp } from "../../src/lib/cliente";
 
 const amostra: { scenario: { settings: StoreSettings | null; actions: any[] }; v3: any }[] =
   JSON.parse(readFileSync(new URL("./v3-amostra.json", import.meta.url), "utf8"));
@@ -458,4 +458,13 @@ describe("moeda", () => {
   it("o padrão das configurações é o real", () => {
     expect(defaultStoreSettings().currency).toBe("BRL");
   });
+});
+
+describe("máscara do WhatsApp", () => {
+  it.each([
+    ["62993152843", "(62) 99315-2843"], ["(62) 99315-2843", "(62) 99315-2843"], ["+55 62 99315-2843", "(62) 99315-2843"],
+    ["5562993152843", "(62) 99315-2843"], ["062993152843", "(62) 99315-2843"], ["6232151234", "(62) 3215-1234"], ["55993152843", "(55) 99315-2843"],
+    ["", ""], ["62", "62"], ["(62) ", "62"], ["629", "(62) 9"], ["(62) 99315-", "(62) 99315"],
+    ["+351 912 345 678", "+351 912 345 678"], ["62993152843 loja", "62993152843 loja"], ["62993152843 / 62993152844", "62993152843 / 62993152844"],
+  ])("%s", (digitado, esperado) => { expect(mascararWhatsApp(digitado)).toBe(esperado); });
 });

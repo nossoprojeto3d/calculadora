@@ -5,6 +5,7 @@
    ========================================================= */
 
 import { defaultStoreSettings, formatPrintTime, moedaAtiva, type CalcResult, type Moeda, type Mode, type StoreSettings } from "./calc";
+import { mascararWhatsApp } from "./cliente";
 import type { SavedFormState } from "./form";
 import { t, localeDatas } from "./i18n";
 
@@ -38,7 +39,9 @@ function readJson<T>(key: string): T | null {
 }
 
 export function loadStoreSettings(): StoreSettings {
-  return { ...defaultStoreSettings(), ...(readJson<Partial<StoreSettings>>(KEYS.settings) || {}) };
+  const s = { ...defaultStoreSettings(), ...(readJson<Partial<StoreSettings>>(KEYS.settings) || {}) };
+  // números salvos antes da máscara também saem formatados no orçamento
+  return { ...s, whatsapp: mascararWhatsApp(s.whatsapp || "") };
 }
 export function saveStoreSettings(s: StoreSettings) { write(KEYS.settings, JSON.stringify(s)); }
 
