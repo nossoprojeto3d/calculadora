@@ -101,10 +101,14 @@ test("4. Shopee e Mercado Livre: o preço final cobre a comissão e o imposto", 
   const costsAndProfit = ((62.5 / 1000) * 119.9 + 0.35 * 3.25 * 0.92) * 2.5;
 
   await page.locator("#proShopeeToggle").click();
-  // faixa sugerida sozinha: R$ 8 a R$ 79,99 (20% + R$ 4)
-  await expect(page.getByRole("button", { name: /De R\$ 8,00 a R\$ 79,99/ })).toHaveAttribute("aria-pressed", "true");
+  // faixa automática: R$ 9 a R$ 79,99 (20% + R$ 4,50)
+  await expect(page.getByRole("button", { name: /Automática.*De R\$\s9,00 a R\$\s79,99: 20% \+ R\$\s4,50/ })).toHaveAttribute("aria-pressed", "true");
   let p = await price(page);
-  expect(Math.abs(p * (1 - 0.20 - 0.06) - (costsAndProfit + 4))).toBeLessThan(0.01);
+  expect(Math.abs(p * (1 - 0.20 - 0.06) - (costsAndProfit + 4.5))).toBeLessThan(0.01);
+  // a faixa acompanha o preço
+  await page.fill("#printGrams", "900");
+  await expect(page.getByRole("button", { name: /Automática.*A partir de R\$\s200,00: 14% \+ R\$\s26,00/ })).toBeVisible();
+  await page.fill("#printGrams", "62,5");
 
   await page.locator("#proMeliToggle").click();
   await expect(page.getByText("Taxa Shopee desligada")).toBeVisible();
@@ -112,6 +116,24 @@ test("4. Shopee e Mercado Livre: o preço final cobre a comissão e o imposto", 
   p = await price(page);
   // Premium 17%; abaixo de R$ 79 com R$ 6 fixo
   expect(Math.abs(p * (1 - 0.17 - 0.06) - (costsAndProfit + 6))).toBeLessThan(0.01);
+});
+
+test("5b. ponto de milhar digitado tecla a tecla: 1.500 é mil e quinhentos", async ({ page }) => {
+  await page.goto("./");
+  await fillBasic(page);
+  const grams = page.locator("#printGrams");
+  await grams.fill("1500");
+  const certo = await price(page);
+  for (const texto of ["1.500", "1.500,00", "1500,0"]) {
+    await grams.fill("");
+    await grams.pressSequentially(texto);
+    await expect(grams).toHaveValue(texto);
+    expect(await price(page)).toBe(certo);
+  }
+  await grams.fill("");
+  await grams.pressSequentially("62.5");
+  await grams.blur();
+  await expect(grams).toHaveValue("62,5");
 });
 
 test("6. Meus orçamentos: salvar, apagar com o lixinho e Limpar tudo", async ({ page }) => {

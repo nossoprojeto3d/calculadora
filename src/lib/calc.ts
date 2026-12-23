@@ -13,13 +13,14 @@
 import {
   CUSTOM_PRINTER_ID, CUSTOM_PRINTER_LIFESPAN_HOURS, DEFAULT_HOURLY_RATE, DEFAULT_JOB_NAME,
   GROUP1_PRO_COST_IDS, MATERIALS, MELI_DEFAULT_SETTINGS, MELI_PRICE_THRESHOLD, PRINTERS, PRO_COSTS,
-  SHOPEE_DEFAULT_TIERS, SHOPEE_TIER_RANGES, type ProCost, type ProCostId,
+  SHOPEE_TIERS, type FeeTier, type ProCost, type ProCostId,
 } from "./data";
 import { t } from "./i18n";
 
 export type Mode = "basico" | "profissional";
-export type ShopeeTier = 0 | 1 | 2 | "custom" | null;
-export type MeliTier = "below" | "from" | "custom" | null;
+/** null = a faixa acompanha o preço; "custom" = comissão e valor fixo digitados */
+export type ShopeeTier = "custom" | null;
+export type MeliTier = "custom" | null;
 
 /** Valores do formulário, com as chaves = ids dos campos da V3. */
 export type FormValues = Record<string, string | boolean>;
@@ -92,11 +93,24 @@ const bool = (v: FormValues, id: string) => v[id] === true;
 // ENTRADA DE NÚMEROS (iguais à V3)
 // ---------------------------------------------------------
 
-/** Campos de valor aceitam vírgula: ela vira ponto e sobra um separador só. */
-export function sanitizeDecimal(raw: string): string {
-  let value = String(raw).replace(/,/g, ".").replace(/[^\d.]/g, "");
-  const dot = value.indexOf(".");
-  if (dot >= 0) value = value.slice(0, dot + 1) + value.slice(dot + 1).replace(/\./g, "");
+/**
+ * Campos de valor: a vírgula vira ponto e sobra um separador só. O ponto de
+ * milhar é reconhecido ("1.500" e "1.500,00" são mil e quinhentos). Com
+ * milhar = false (kWh e porcentagens), "1.234" sem vírgula continua decimal.
+ */
+export function sanitizeDecimal(raw: string, milhar = true): string {
+  let value = String(raw).replace(/[^\d.,]/g, "");
+  const comma = value.lastIndexOf(",");
+  const dot = value.lastIndexOf(".");
+  if (comma >= 0 && dot >= 0) {
+    // com os dois, o último é o decimal: "1.500,00" ou "1,500.00"
+    value = comma > dot ? value.replace(/\./g, "") : value.replace(/,/g, "");
+  } else if (milhar && /^[1-9]\d{0,2}(\.\d{3})+$/.test(value)) {
+    value = value.replace(/\./g, "");
+  }
+  value = value.replace(/,/g, ".");
+  const first = value.indexOf(".");
+  if (first >= 0) value = value.slice(0, first + 1) + value.slice(first + 1).replace(/\./g, "");
   return value;
 }
 
@@ -236,123 +250,85 @@ export function computeMarketplaceFeeBase(v: FormValues, mode: Mode, settings: S
 }
 
 // ---------------------------------------------------------
-// SHOPEE
+// TAXAS DE MARKETPLACE (Shopee e Mercado Livre)
 // ---------------------------------------------------------
-export const getEffectiveShopeeTiers = () => SHOPEE_DEFAULT_TIERS.map((def) => ({ ...def }));
+type FeeRate = { commissionPct: number; fixedFee: number };
 
 /** (Base + taxa fixa) ÷ (1 − comissão − imposto); null se a conta for inválida. */
-export function computeShopeeCandidate(base: number, tier: { commissionPct: number; fixedFee: number }, taxRate = 0) {
-  const commission = Math.min(Math.max(tier.commissionPct, 0), 99.999);
+export function priceWithFee(base: number, rate: FeeRate, taxRate = 0) {
+  const commission = Math.min(Math.max(rate.commissionPct, 0), 99.999);
   const denominator = 1 - commission / 100 - taxRate;
   if (denominator <= 0.01) return null;
-  return (base + Math.max(tier.fixedFee, 0)) / denominator;
+  return (base + Math.max(rate.fixedFee, 0)) / denominator;
 }
 
-/** Primeira faixa cujo preço candidato cai dentro do próprio intervalo. */
-export function pickShopeeTier(base: number, taxRate = 0) {
-  const tiers = getEffectiveShopeeTiers();
-  for (let i = 0; i < tiers.length; i++) {
-    const candidate = computeShopeeCandidate(base, tiers[i], taxRate);
-    if (candidate === null) continue;
-    if (candidate >= SHOPEE_TIER_RANGES[i].min && candidate < SHOPEE_TIER_RANGES[i].max) {
-      return { tierIndex: i as 0 | 1 | 2, tier: tiers[i], finalPrice: candidate };
-    }
+/**
+ * Faixa do menor preço que cobre a base e as taxas dela mesma. Às vezes o
+ * preço não cabe em faixa nenhuma: no Mercado Livre, com o custo fixo passa de
+ * R$ 79 e sem ele fica abaixo. Aí vale o começo da faixa de cima (minPrice).
+ */
+export function pickTier(tiers: FeeTier[], base: number, taxRate = 0) {
+  for (const tier of tiers) {
+    const price = priceWithFee(base, tier, taxRate);
+    // em centavos: 79,996 já aparece como 80,00 e é da faixa de cima
+    if (price === null || price > tier.max - 0.01) continue;
+    return { tier, finalPrice: Math.max(price, tier.min), minPrice: price < tier.min ? tier.min : 0 };
   }
-  const lastIndex = tiers.length - 1;
-  const fallbackCandidate = computeShopeeCandidate(base, tiers[lastIndex], taxRate);
-  return { tierIndex: lastIndex as 2, tier: tiers[lastIndex], finalPrice: fallbackCandidate ?? base };
+  return { tier: tiers[tiers.length - 1], finalPrice: base, minPrice: 0 };
 }
 
-export function getSelectedShopeeRate(v: FormValues, tier: ShopeeTier) {
-  if (tier === "custom") {
-    return {
-      commissionPct: parseFloat(str(v, "proShopeeCustomPct")) || 0,
-      fixedFee: parseFloat(str(v, "proShopeeCustomFixed")) || 0,
-    };
-  }
-  const tiers = getEffectiveShopeeTiers();
-  return tiers[typeof tier === "number" ? tier : 0];
-}
-
-/** Taxa Shopee com a faixa escolhida (o preço final já desconta o imposto). */
-export function computeShopeeFee(v: FormValues, mode: Mode, settings: StoreSettings, tier: ShopeeTier) {
-  const baseDetails = computeMarketplaceFeeBase(v, mode, settings);
-  if (!baseDetails) return null;
-  const { base, taxRate } = baseDetails;
-  const rate = getSelectedShopeeRate(v, tier);
-  const finalPrice = computeShopeeCandidate(base, rate, taxRate) ?? base;
-  const feeValue = Math.max(finalPrice - base - finalPrice * taxRate, 0);
-  return { base, feeValue, rate, finalPrice };
-}
-
-// ---------------------------------------------------------
-// MERCADO LIVRE
-// ---------------------------------------------------------
-export const getEffectiveMeliSettings = () => ({ ...MELI_DEFAULT_SETTINGS });
-
-export function computeMeliCandidate(base: number, commissionPct: number, fixedFee: number, taxRate = 0) {
-  const commission = Math.min(Math.max(commissionPct, 0), 99.999);
-  const denominator = 1 - commission / 100 - taxRate;
-  if (denominator <= 0.01) return null;
-  return (base + Math.max(fixedFee, 0)) / denominator;
-}
-
-export function pickMeliTier(base: number, commissionPct: number, fixedFee: number, taxRate = 0) {
-  const belowCandidate = computeMeliCandidate(base, commissionPct, fixedFee, taxRate);
-  if (belowCandidate !== null && belowCandidate >= 0 && belowCandidate < MELI_PRICE_THRESHOLD) {
-    return { tier: "below" as const, finalPrice: belowCandidate, fixedFeeUsed: fixedFee };
-  }
-  const fromCandidate = computeMeliCandidate(base, commissionPct, 0, taxRate);
-  if (fromCandidate !== null && fromCandidate >= MELI_PRICE_THRESHOLD) {
-    return { tier: "from" as const, finalPrice: fromCandidate, fixedFeeUsed: 0 };
-  }
-  return { tier: "from" as const, finalPrice: fromCandidate ?? base, fixedFeeUsed: 0 };
-}
+const tierOfPrice = (tiers: FeeTier[], price: number) =>
+  tiers.find((r) => price >= r.min && price < r.max) ?? tiers[tiers.length - 1];
 
 export function getMeliAdTypeRate(v: FormValues) {
   const adType = str(v, "proMeliAdType") === "classico" ? "classico" : "premium";
-  const s = getEffectiveMeliSettings();
-  const commissionPct = adType === "classico" ? s.commissionClassico : s.commissionPremium;
-  return { adType, commissionPct, fixedFee: s.fixedFee } as const;
+  const s = MELI_DEFAULT_SETTINGS;
+  return { adType, commissionPct: adType === "classico" ? s.commissionClassico : s.commissionPremium, fixedFee: s.fixedFee } as const;
 }
 
-export function getSelectedMeliRate(v: FormValues, tier: MeliTier) {
-  if (tier === "custom") {
-    return {
-      commissionPct: parseFloat(str(v, "proMeliCustomPct")) || 0,
-      fixedFee: parseFloat(str(v, "proMeliCustomFixed")) || 0,
-    };
+type Marketplace = "shopee" | "meli";
+
+/** Faixas em vigor; "custom" vira uma faixa só, com o que a pessoa digitou. */
+function getTiers(v: FormValues, which: Marketplace, choice: ShopeeTier | MeliTier): FeeTier[] {
+  if (choice === "custom") {
+    const prefix = which === "shopee" ? "proShopee" : "proMeli";
+    return [{
+      min: 0, max: Infinity,
+      commissionPct: parseFloat(str(v, `${prefix}CustomPct`)) || 0,
+      fixedFee: parseFloat(str(v, `${prefix}CustomFixed`)) || 0,
+    }];
   }
+  if (which === "shopee") return SHOPEE_TIERS;
   const { commissionPct, fixedFee } = getMeliAdTypeRate(v);
-  return { commissionPct, fixedFee: tier === "below" ? fixedFee : 0 };
+  return [
+    { min: 0, max: MELI_PRICE_THRESHOLD, commissionPct, fixedFee },
+    { min: MELI_PRICE_THRESHOLD, max: Infinity, commissionPct, fixedFee: 0 },
+  ];
 }
 
-export function computeMeliFee(v: FormValues, mode: Mode, settings: StoreSettings, tier: MeliTier) {
-  const baseDetails = computeMarketplaceFeeBase(v, mode, settings);
-  if (!baseDetails) return null;
-  const { base, taxRate } = baseDetails;
-  const rate = getSelectedMeliRate(v, tier);
-  const finalPrice = computeMeliCandidate(base, rate.commissionPct, rate.fixedFee, taxRate) ?? base;
-  const feeValue = Math.max(finalPrice - base - finalPrice * taxRate, 0);
-  return { base, feeValue, rate, finalPrice };
+function computeFee(which: Marketplace, v: FormValues, mode: Mode, settings: StoreSettings, choice: ShopeeTier | MeliTier) {
+  const details = computeMarketplaceFeeBase(v, mode, settings);
+  if (!details) return null;
+  const { base, taxRate } = details;
+  const { tier, finalPrice, minPrice } = pickTier(getTiers(v, which, choice), base, taxRate);
+  const feeValue = minPrice
+    ? minPrice * (tier.commissionPct / 100) + tier.fixedFee
+    : Math.max(finalPrice - base - finalPrice * taxRate, 0);
+  return { base, feeValue, tier, finalPrice, minPrice };
 }
+
+/** Taxa Shopee na faixa do preço (o preço final já desconta o imposto). */
+export const computeShopeeFee = (v: FormValues, mode: Mode, settings: StoreSettings, tier: ShopeeTier) =>
+  computeFee("shopee", v, mode, settings, tier);
+
+export const computeMeliFee = (v: FormValues, mode: Mode, settings: StoreSettings, tier: MeliTier) =>
+  computeFee("meli", v, mode, settings, tier);
 
 // ---------------------------------------------------------
 // VALIDAÇÃO
 // ---------------------------------------------------------
 export const printHoursTest = (v: string) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0;
 export const printMinutesTest = (v: string) => v !== "" && Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 59;
-
-/** Já dá pra calcular um preço de verdade? Decide a faixa sugerida das taxas. */
-export function hasCalculablePrintJob(v: FormValues) {
-  if (!getSelectedPrinter(v)) return false;
-  if (!printHoursTest(str(v, "printHours")) || !printMinutesTest(str(v, "printMinutes"))) return false;
-  if (Number(str(v, "printHours")) === 0 && Number(str(v, "printMinutes")) === 0) return false;
-  if (!(parseFloat(str(v, "printGrams")) > 0)) return false;
-  if (!(parseFloat(str(v, "pricePerKg")) > 0)) return false;
-  if (!(parseFloat(str(v, "kwhPrice")) > 0)) return false;
-  return true;
-}
 
 export interface Validation {
   /** ids dos campos inválidos, na ordem do formulário */
@@ -528,10 +504,15 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
 
   // 9) impostos: % sobre o preço final → preço = (tudo o mais) ÷ (1 − alíquota)
   const taxRate = proMode ? getTaxRate(v, mode) : 0;
+  // começo da faixa de cima, quando o preço não cabe na de baixo (ver pickTier)
+  const minPrice = !proMode ? 0
+    : bool(v, proToggleId("shopee")) ? computeShopeeFee(v, mode, settings, shopeeTier)?.minPrice ?? 0
+    : bool(v, proToggleId("meli")) ? computeMeliFee(v, mode, settings, meliTier)?.minPrice ?? 0
+    : 0;
   if (taxRate > 0) {
     const taxesCost = PRO_COSTS.find((c) => c.id === "taxes")!;
     const beforeTaxes = totalCost + profit;
-    const taxValue = beforeTaxes / (1 - taxRate) - beforeTaxes;
+    const taxValue = Math.max(beforeTaxes / (1 - taxRate) - beforeTaxes, minPrice * taxRate);
     proCosts.push({ ...taxesCost, rawValue: taxRate * 100, value: taxValue, hourlyRate });
     proCostsTotal += taxValue;
     totalCost += taxValue;
@@ -540,7 +521,8 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
   // 10) preço calculado = custo total + lucro
   const calculatedPrice = totalCost + profit;
   // 11) preço final, com o arredondamento para ",99" se ligado
-  const finalPrice = shouldRound ? smartRoundUp(calculatedPrice) : calculatedPrice;
+  const price = Math.max(calculatedPrice, minPrice);
+  const finalPrice = shouldRound ? smartRoundUp(price) : price;
   // 12) diferença do arredondamento
   const roundingDiff = finalPrice - calculatedPrice;
 
@@ -572,13 +554,11 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
     const lines = proCosts.map((c) => {
       if (c.id === "taxes") return { ...c, value: price * taxRate };
       if (c.id === "shopee") {
-        const rate = shopeeTier === "custom" ? getSelectedShopeeRate(v, "custom")
-          : getEffectiveShopeeTiers()[Math.max(0, SHOPEE_TIER_RANGES.findIndex((r) => price >= r.min && price < r.max))];
+        const rate = tierOfPrice(getTiers(v, "shopee", shopeeTier), price);
         return { ...c, value: price * (rate.commissionPct / 100) + rate.fixedFee };
       }
       if (c.id === "meli") {
-        const rate = meliTier === "custom" ? getSelectedMeliRate(v, "custom")
-          : getSelectedMeliRate(v, price < MELI_PRICE_THRESHOLD ? "below" : "from");
+        const rate = tierOfPrice(getTiers(v, "meli", meliTier), price);
         return { ...c, value: price * (rate.commissionPct / 100) + rate.fixedFee };
       }
       return c;

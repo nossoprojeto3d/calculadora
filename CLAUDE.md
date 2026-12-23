@@ -17,10 +17,10 @@ O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de 
 
 ## Arquivos
 
-- `src/lib/data.ts`: dados (`PRINTERS`, `MATERIALS`, `PRO_COSTS`, `SHOPEE_DEFAULT_TIERS`, `MELI_DEFAULT_SETTINGS`).
+- `src/lib/data.ts`: dados (`PRINTERS`, `MATERIALS`, `PRO_COSTS`, `SHOPEE_TIERS`, `MELI_DEFAULT_SETTINGS`).
 - `src/lib/calc.ts`: motor de cálculo, sem tela (fórmulas, validação, texto do WhatsApp).
 - `src/lib/cliente.ts`: orçamento para o cliente (texto do WhatsApp sem custos/lucro, com os dados da loja).
-- `src/lib/form.ts`: comportamentos automáticos do formulário (preço/kg do material, desgaste, faixas da Shopee/ML).
+- `src/lib/form.ts`: comportamentos automáticos do formulário (preço/kg do material, desgaste). A faixa da Shopee/ML vem do preço (`pickTier` em `calc.ts`).
 - `src/lib/useCalculator.ts`: liga o formulário, as configurações, o resultado e "Meus orçamentos".
 - `src/lib/storage.ts`: localStorage (mesmas chaves da V3) e eventos de medição.
 - `src/lib/pdf.ts`: PDFs do orçamento. O completo segue o estilo da V3; o do cliente tem layout próprio (logo da loja, foto da peça em destaque, detalhes em grade, preço em cartão branco com borda violeta).

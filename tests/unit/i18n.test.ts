@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { TRADUCOES } from "../../src/i18n";
 import { t, usarIdioma } from "../../src/lib/i18n";
-import { DEFAULT_JOB_NAME, MATERIALS, PRINTERS, PRO_COSTS, SHOPEE_TIER_OPTION_LABELS } from "../../src/lib/data";
+import { DEFAULT_JOB_NAME, MATERIALS, PRINTERS, PRO_COSTS } from "../../src/lib/data";
 
 const SRC = new URL("../../src/", import.meta.url).pathname;
 
@@ -46,7 +46,6 @@ describe("idiomas", () => {
       ...MATERIALS.filter((m) => m.group !== "PLA").map((m) => m.group),
       ...MATERIALS.filter((m) => m.name.includes("(")).map((m) => m.name),
       DEFAULT_JOB_NAME,
-      ...SHOPEE_TIER_OPTION_LABELS,
     ].filter((s): s is string => typeof s === "string" && s.trim() !== "");
     expect([...new Set(textos.filter((s) => !TRADUCOES[s]))]).toEqual([]);
   });

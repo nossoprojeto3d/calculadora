@@ -1,9 +1,9 @@
 /* Custos do modo Profissional: cada item liga/desliga e só entra na conta se ligado. */
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { GearSix, Warning } from "@phosphor-icons/react";
-import { PRO_COSTS, SHOPEE_TIER_OPTION_LABELS, type ProCost } from "../lib/data";
+import { PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
 import {
-  getPlateQty, brl, computeAutoWearValue, computeMeliFee, computeShopeeFee, getEffectiveHourlyRate, getEffectiveShopeeTiers,
+  getPlateQty, brl, computeAutoWearValue, computeMeliFee, computeShopeeFee, getEffectiveHourlyRate,
   getMeliAdTypeRate, proFieldId, proToggleId, simboloMoeda,
 } from "../lib/calc";
 import { t } from "../lib/i18n";
@@ -176,31 +176,39 @@ function CustomRate({ prefix, calc, pctPlaceholder }: { prefix: "proShopee" | "p
   );
 }
 
+/** Nome da faixa: "Abaixo de R$ 9,00", "De R$ 9,00 a R$ 79,99", "A partir de R$ 200,00". */
+const tierName = ({ min, max }: FeeTier) =>
+  min === 0 ? t("Abaixo de {valor}", { valor: brl(max, "BRL") })
+    : max === Infinity ? t("A partir de {valor}", { valor: brl(min, "BRL") })
+    : t("De {min} a {max}", { min: brl(min, "BRL"), max: brl(max - 0.01, "BRL") });
+
 function ShopeeBody({ calc, error }: { calc: Calculator; error: string | null }) {
   const { state, settings, setShopeeTier } = calc;
-  const tiers = getEffectiveShopeeTiers();
   const fee = computeShopeeFee(state.values, state.mode, settings, state.shopeeTier);
+  const auto = computeShopeeFee(state.values, state.mode, settings, null)?.tier ?? SHOPEE_TIERS[0];
+  const rate = auto.min === 0 ? t("20% + metade do preço") : t("{pct}% + {valor} fixo", { pct: auto.commissionPct, valor: brl(auto.fixedFee, "BRL") });
   return (
     <>
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label={t("Faixa de preço da Shopee")}>
-        {tiers.map((tier, i) => (
-          <TierOption key={i} active={state.shopeeTier === i} onClick={() => setShopeeTier(i as 0 | 1 | 2)}
-            title={t(SHOPEE_TIER_OPTION_LABELS[i])}
-            detail={tier.fixedFee > 0 ? t("{pct}% + {valor} fixo", { pct: tier.commissionPct, valor: brl(tier.fixedFee) }) : t("{pct}% de comissão", { pct: tier.commissionPct })} />
-        ))}
+      <div className="flex flex-col gap-2" role="group" aria-label={t("Faixa de preço da Shopee")}>
+        <TierOption active={state.shopeeTier === null} onClick={() => setShopeeTier(null)}
+          title={t("Automática, pelo preço")} detail={`${tierName(auto)}: ${rate}`} />
         <TierOption active={state.shopeeTier === "custom"} onClick={() => setShopeeTier("custom")} title={t("Personalizado")} />
       </div>
       {state.shopeeTier === "custom" && <CustomRate prefix="proShopee" calc={calc} pctPlaceholder="20" />}
       {error ? <p className="error-text" role="alert">{error}</p> : <FeeSummary fee={fee} />}
-      <p className="hint">{t("Escolha a faixa em que o preço final se encaixa.")}</p>
+      <p className="hint">{t("Vende como CPF e passou de 450 pedidos em 90 dias? A Shopee cobra mais R$ 3 por item: some no valor fixo em Personalizado.")}</p>
     </>
   );
 }
 
 function MeliBody({ calc, error }: { calc: Calculator; error: string | null }) {
   const { state, settings, set, setMeliTier } = calc;
-  const { adType, commissionPct, fixedFee } = getMeliAdTypeRate(state.values);
+  const { adType } = getMeliAdTypeRate(state.values);
   const fee = computeMeliFee(state.values, state.mode, settings, state.meliTier);
+  const auto = computeMeliFee(state.values, state.mode, settings, null)?.tier;
+  const rate = auto && (auto.fixedFee > 0
+    ? t("{pct}% + {valor} fixo", { pct: auto.commissionPct, valor: brl(auto.fixedFee, "BRL") })
+    : t("{pct}% (sem custo fixo)", { pct: auto.commissionPct }));
   return (
     <>
       <p className="flex gap-2 rounded-xl bg-surface px-3 py-2.5 text-[13px] leading-[1.45] text-ink-2"
@@ -217,11 +225,9 @@ function MeliBody({ calc, error }: { calc: Calculator; error: string | null }) {
           </button>
         ))}
       </div>
-      <div className="flex flex-col gap-2" role="radiogroup" aria-label={t("Faixa de preço do Mercado Livre")}>
-        <TierOption active={state.meliTier === "below"} onClick={() => setMeliTier("below")}
-          title={t("Abaixo de R$ 79,00")} detail={t("{pct}% + {valor} fixo", { pct: commissionPct, valor: brl(fixedFee) })} />
-        <TierOption active={state.meliTier === "from"} onClick={() => setMeliTier("from")}
-          title={t("A partir de R$ 79,00")} detail={t("{pct}% (sem custo fixo)", { pct: commissionPct })} />
+      <div className="flex flex-col gap-2" role="group" aria-label={t("Faixa de preço do Mercado Livre")}>
+        <TierOption active={state.meliTier === null} onClick={() => setMeliTier(null)}
+          title={t("Automática, pelo preço")} detail={auto && `${tierName(auto)}: ${rate}`} />
         <TierOption active={state.meliTier === "custom"} onClick={() => setMeliTier("custom")} title={t("Personalizado")} />
       </div>
       {state.meliTier === "custom" && <CustomRate prefix="proMeli" calc={calc} pctPlaceholder="17" />}

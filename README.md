@@ -50,7 +50,7 @@ Em `src/lib/data.ts`:
 - `MATERIALS`: filamentos agrupados por tipo, com o preço médio por kg (R$).
   O "Outro" fica sempre por último.
 - `PRO_COSTS`: custos do modo Profissional (textos de ajuda, atalhos e unidades).
-- `SHOPEE_DEFAULT_TIERS` / `MELI_DEFAULT_SETTINGS`: comissões e taxas fixas dos
+- `SHOPEE_TIERS` / `MELI_DEFAULT_SETTINGS`: comissões e taxas fixas dos
   marketplaces. Confira as regras atuais de cada um antes de alterar.
 
 ## Como o preço é calculado
@@ -63,6 +63,10 @@ Em `src/lib/data.ts`:
 4. **Lucro** = % sobre a base acima, ou um valor fixo
 5. **Impostos e taxas de marketplace** incidem sobre o **preço final**:
    `preço = (custos + lucro + taxa fixa) ÷ (1 − comissão − imposto)`
+   A faixa (Shopee e Mercado Livre) é sempre a do próprio preço, escolhida sozinha;
+   "Personalizado" usa a comissão e o valor fixo digitados. No Mercado Livre, o preço
+   que não cabe em faixa nenhuma (passa de R$ 79 com o custo fixo e não chega lá sem
+   ele) começa em R$ 79.
 6. **Arredondamento** opcional para o próximo ",99"
 
 **Peças na mesa**: quando várias peças iguais saem na mesma impressão, o tempo e
@@ -82,7 +86,8 @@ ele: imposto = preço × alíquota; Shopee = preço × comissão + taxa fixa da 
 em que o preço cai; Mercado Livre = preço × comissão do anúncio + custo fixo se
 o preço for menor que R$ 79 (faixas personalizadas usam os valores digitados).
 O lucro é o que sobra: `preço − custos`, e pode ficar negativo (o painel avisa).
-Sem preço próprio, o resultado é idêntico ao da V3.
+Sem preço próprio e sem as taxas prontas de marketplace (atualizadas em
+23/12/2026), o resultado é idêntico ao da V3.
 
 ## Testes
 

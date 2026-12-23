@@ -5,15 +5,14 @@
    - margem em % e valor fixo se excluem;
    - desgaste recalcula sozinho quando muda impressora ou tempo (e continua
      editável à mão até uma dessas coisas mudar de novo);
-   - Shopee e Mercado Livre: ao ligar, sugere a faixa pelo preço atual
-     (só da primeira vez) e uma desliga a outra.
+   - Shopee e Mercado Livre: uma desliga a outra. A faixa acompanha o preço
+     (ver pickTier em calc.ts).
    ========================================================= */
 
 import { t } from "./i18n";
 import { MATERIALS, PRINTERS, PRO_COSTS, type ProCostId } from "./data";
 import {
-  PLATE_QTY_MAX, computeAutoWearValue, computeMarketplaceFeeBase, emptyValues, getMeliAdTypeRate, hasCalculablePrintJob,
-  pickMeliTier, pickShopeeTier, proFieldId, proToggleId, sanitizeDecimal, sanitizeInteger,
+  PLATE_QTY_MAX, computeAutoWearValue, emptyValues, proFieldId, proToggleId, sanitizeDecimal, sanitizeInteger,
   type FormValues, type MeliTier, type Mode, type ShopeeTier, type StoreSettings, moedaAtiva } from "./calc";
 
 export interface FormState {
@@ -31,10 +30,13 @@ export interface FormState {
 
 /** Campos de valor que aceitam vírgula (data-decimal na V3). */
 export const DECIMAL_FIELDS = new Set([
-  "kwhPrice", "customPrinterPrice", "pricePerKg", "salePrice", "printGrams", "marginPct", "marginFixed",
+  "kwhPrice", "customPrinterPower", "customPrinterPrice", "pricePerKg", "salePrice", "printGrams", "marginPct", "marginFixed",
   "proShopeeCustomPct", "proShopeeCustomFixed", "proMeliCustomPct", "proMeliCustomFixed",
   ...PRO_COSTS.filter((c) => c.id !== "shopee" && c.id !== "meli").map((c) => proFieldId(c.id)),
 ]);
+
+/** kWh e porcentagens: "1.234" é decimal, não mil duzentos e trinta e quatro. */
+const SEM_MILHAR = new Set(["kwhPrice", "marginPct", "proFailure", "proTaxes", "proShopeeCustomPct", "proMeliCustomPct"]);
 
 /** Campos que, ao mudar, fazem o desgaste ser recalculado. */
 const WEAR_TRIGGERS = new Set(["printerSelect", "printHours", "printMinutes", "plateQty", "customPrinterPower", "customPrinterPrice"]);
@@ -97,7 +99,7 @@ function setField(state: FormState, id: string, raw: string | boolean): FormStat
   const values = { ...state.values };
   let value = raw;
   if (typeof value === "string") {
-    if (DECIMAL_FIELDS.has(id)) value = sanitizeDecimal(value);
+    if (DECIMAL_FIELDS.has(id)) value = sanitizeDecimal(value, !SEM_MILHAR.has(id));
     else if (id === "printHours") value = sanitizeInteger(value);
     else if (id === "printMinutes") value = sanitizeInteger(value, 59);
     else if (id === "validityDays") value = sanitizeInteger(value, 365);
@@ -158,33 +160,8 @@ function toggleCost(state: FormState, cost: ProCostId, on: boolean, settings: St
         at: Date.now(),
       };
     }
-    s = ensureTiers(s, settings);
   }
   return s;
-}
-
-/**
- * Ainda sem faixa escolhida e com a taxa ligada: sugere a faixa pelo preço
- * atual (ou a primeira, se ainda não dá pra calcular). Depois disso, a
- * escolha da pessoa manda.
- */
-export function ensureTiers(state: FormState, settings: StoreSettings): FormState {
-  let { shopeeTier, meliTier } = state;
-  const v = state.values;
-  if (shopeeTier === null && v[proToggleId("shopee")] === true) {
-    const base = computeMarketplaceFeeBase(v, state.mode, settings);
-    if (base) shopeeTier = hasCalculablePrintJob(v) ? pickShopeeTier(base.base, base.taxRate).tierIndex : 0;
-  }
-  if (meliTier === null && v[proToggleId("meli")] === true) {
-    const base = computeMarketplaceFeeBase(v, state.mode, settings);
-    if (base) {
-      if (hasCalculablePrintJob(v)) {
-        const { commissionPct, fixedFee } = getMeliAdTypeRate(v);
-        meliTier = pickMeliTier(base.base, commissionPct, fixedFee, base.taxRate).tier;
-      } else meliTier = "below";
-    }
-  }
-  return shopeeTier === state.shopeeTier && meliTier === state.meliTier ? state : { ...state, shopeeTier, meliTier };
 }
 
 export function initialFormState(settings: StoreSettings, mode: Mode, customPrinter: { power?: string; price?: string }): FormState {
@@ -241,12 +218,13 @@ export function formReducer(state: FormState, action: FormAction): FormState {
         ...state,
         values,
         mode: snap.mode === "profissional" ? "profissional" : snap.mode === "basico" ? "basico" : state.mode,
-        shopeeTier: snap.shopeeTier ?? null,
-        meliTier: snap.meliTier ?? null,
+        // orçamentos antigos guardavam a faixa escolhida à mão: agora ela vem do preço
+        shopeeTier: snap.shopeeTier === "custom" ? "custom" : null,
+        meliTier: snap.meliTier === "custom" ? "custom" : null,
         lastAutoWear,
         errors: [],
       };
-      return ensureTiers(next, action.settings);
+      return next;
     }
 
     case "example": {
@@ -272,7 +250,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
       setIfEmpty("clientName", "Maria");
       setIfEmpty("deliveryTime", t("5 dias úteis"));
       setIfEmpty("notes", t("Cor preta, pagamento no Pix."));
-      return ensureTiers({ ...s, errors: [] }, action.settings);
+      return { ...s, errors: [] };
     }
   }
 }

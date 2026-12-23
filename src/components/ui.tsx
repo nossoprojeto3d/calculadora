@@ -44,6 +44,8 @@ export function InputField({
   id, label, value, onChange, prefix, suffix, placeholder, kind = "decimal", hint, error, disabled, ariaLabel, autoComplete = "off",
 }: InputFieldProps) {
   // erro só com espaço = campo em vermelho, sem texto (a mensagem fica embaixo do par de campos)
+  // enquanto digita, mostra o texto como foi escrito: trocar "1." por "1," na hora fazia "1.500" virar 1,5
+  const [draft, setDraft] = useState<string | null>(null);
   const errorText = error && error.trim() ? error : null;
   const describedBy = [hint ? `${id}-hint` : "", errorText ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
   return (
@@ -58,13 +60,17 @@ export function InputField({
           inputMode={kind === "decimal" ? "decimal" : kind === "numeric" ? "numeric" : kind === "tel" ? "tel" : "text"}
           autoComplete={autoComplete}
           enterKeyHint="next"
-          value={kind === "decimal" ? value.replace(".", ",") : value}
+          value={kind === "decimal" ? draft ?? value.replace(".", ",") : value}
           placeholder={placeholder}
           disabled={disabled}
           aria-label={ariaLabel}
           aria-invalid={!!error || undefined}
           aria-describedby={describedBy}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            if (kind === "decimal") setDraft(e.target.value.replace(/[^\d.,]/g, ""));
+            onChange(e.target.value);
+          }}
+          onBlur={() => setDraft(null)}
         />
         {suffix && <span className="affix">{suffix}</span>}
       </div>

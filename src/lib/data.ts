@@ -127,7 +127,7 @@ export const PRO_COSTS: ProCost[] = [
   { id: "materials", label: "Materiais e insumos", unit: "currency", placeholder: "5,00", emoji: "🧲",
     hint: "Ímã, cola, tinta, parafusos e outros insumos além do filamento." },
   { id: "shopee",    label: "Taxa Shopee",         unit: "currency", placeholder: "4,00", emoji: "🛒",
-    hint: "Escolha a faixa em que o preço final se encaixa. A taxa é calculada sozinha." },
+    hint: "A faixa acompanha o preço e a taxa é calculada sozinha." },
   { id: "meli",      label: "Taxa Mercado Livre",  unit: "currency", placeholder: "10,00", emoji: "🛍️",
     warningText: "Aproximação: não considera a categoria do produto (a comissão real varia) nem o frete grátis subsidiado acima de R$ 79. Confira no Simulador de Custos do Mercado Livre.",
     hint: "Comissão do tipo de anúncio + custo fixo, já embutidos no preço final." },
@@ -142,20 +142,19 @@ export const PRO_COSTS: ProCost[] = [
 export const GROUP1_PRO_COST_IDS: ProCostId[] = ["wear", "labor", "failure", "packaging", "materials"];
 
 // ---------------------------------------------------------
-// SHOPEE: 3 faixas de preço com comissão + taxa fixa
+// SHOPEE: comissão + taxa fixa pela faixa do preço (tabela CNPJ, em vigor
+// desde 01/10/2026). CPF com mais de 450 pedidos em 90 dias paga mais R$ 3.
+// Fonte: https://seller.shopee.com.br/edu/article/18483 (lida em 23/12/2026)
 // ---------------------------------------------------------
-export const SHOPEE_TIER_RANGES = [
-  { min: 0,  max: 8 },
-  { min: 8,  max: 80 },
-  { min: 80, max: Infinity },
-];
+export interface FeeTier { min: number; max: number; commissionPct: number; fixedFee: number }
 
-export const SHOPEE_TIER_OPTION_LABELS = ["Abaixo de R$ 8,00", "De R$ 8,00 a R$ 79,99", "A partir de R$ 80,00"];
-
-export const SHOPEE_DEFAULT_TIERS = [
-  { commissionPct: 50, fixedFee: 0 },
-  { commissionPct: 20, fixedFee: 4 },
-  { commissionPct: 14, fixedFee: 20 },
+export const SHOPEE_TIERS: FeeTier[] = [
+  // abaixo de R$ 9 a taxa fixa é metade do preço: 20% + 50%
+  { min: 0,   max: 9,        commissionPct: 70, fixedFee: 0 },
+  { min: 9,   max: 80,       commissionPct: 20, fixedFee: 4.5 },
+  { min: 80,  max: 100,      commissionPct: 14, fixedFee: 16 },
+  { min: 100, max: 200,      commissionPct: 14, fixedFee: 20 },
+  { min: 200, max: Infinity, commissionPct: 14, fixedFee: 26 },
 ];
 
 // ---------------------------------------------------------

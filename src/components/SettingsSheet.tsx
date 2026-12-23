@@ -78,7 +78,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
     gravar(next);
   };
   const set = (key: keyof StoreSettings, value: string) => setDraft((d) => ({ ...d, [key]: value }));
-  const dec = (key: keyof StoreSettings) => (v: string) => set(key, sanitizeDecimal(v));
+  const dec = (key: keyof StoreSettings) => (v: string) => set(key, sanitizeDecimal(v, key === "hourlyRate"));
 
   const voltar = () => { gravar(); setTela("inicio"); };
   const fechar = (o: boolean) => {

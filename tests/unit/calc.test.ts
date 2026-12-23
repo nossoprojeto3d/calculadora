@@ -18,8 +18,9 @@ function run(sc: { settings: StoreSettings | null; actions: any[] }) {
     if (a.t === "mode") d({ type: "mode", mode: a.mode });
     else if (a.t === "set") d({ type: "set", id: a.id, value: a.v });
     else if (a.t === "toggle") d({ type: "toggle", cost: a.cost, on: a.on, settings });
-    else if (a.t === "shopeeTier") d({ type: "shopeeTier", tier: a.tier });
-    else if (a.t === "meliTier") d({ type: "meliTier", tier: a.tier });
+    // só "custom" continua existindo: as faixas prontas agora vêm do preço
+    else if (a.t === "shopeeTier") d({ type: "shopeeTier", tier: a.tier === "custom" ? "custom" : null });
+    else if (a.t === "meliTier") d({ type: "meliTier", tier: a.tier === "custom" ? "custom" : null });
   }
   const r = calculate(state.values, state.mode, settings, state.shopeeTier, state.meliTier);
   return { r, href: r ? whatsAppHref(r, settings) : null };
@@ -33,10 +34,20 @@ describe("motor de cálculo", () => {
     expect(smartRoundUp(10.990000000000002)).toBe(10.99);
   });
 
-  it("aceita vírgula nos valores", () => {
-    expect(sanitizeDecimal("109,90")).toBe("109.90");
-    expect(sanitizeDecimal("1.234,5")).toBe("1.2345");
-    expect(sanitizeDecimal("abc12,3,4")).toBe("12.34");
+  it("aceita vírgula e ponto de milhar nos valores", () => {
+    const casos: [string, string][] = [
+      ["109,90", "109.90"], ["109.90", "109.90"], ["1,5", "1.5"], ["1.5", "1.5"], ["0.850", "0.850"], ["1,500", "1.500"],
+      ["1.500", "1500"], ["12.000", "12000"], ["1.234.567", "1234567"], ["1.234,5", "1234.5"], ["1.500,00", "1500.00"],
+      ["1,500.00", "1500.00"], ["R$ 3.000", "3000"], ["abc12,3,4", "12.34"], ["", ""],
+    ];
+    for (const [digitado, valor] of casos) expect(sanitizeDecimal(digitado), digitado).toBe(valor);
+    // kWh e porcentagens não têm milhar
+    expect(sanitizeDecimal("1.234", false)).toBe("1.234");
+    const s = formReducer(initialFormState(defaultStoreSettings(), "basico", {}), { type: "set", id: "kwhPrice", value: "1.234" });
+    expect(s.values.kwhPrice).toBe("1.234");
+    for (const id of ["printGrams", "customPrinterPrice", "customPrinterPower", "pricePerKg"]) {
+      expect(formReducer(s, { type: "set", id, value: "1.500" }).values[id], id).toBe("1500");
+    }
   });
 
   it("lucro no orçamento completo mostra o % sobre o custo", () => {
@@ -46,8 +57,14 @@ describe("motor de cálculo", () => {
     expect(lucroComPct({ profit: 10, totalCost: 0 })).toBe(brl(10));
   });
 
-  it(`${amostra.length} cenários dão o mesmo resultado da V3`, () => {
-    for (const { scenario, v3 } of amostra) {
+  // as taxas prontas de Shopee e Mercado Livre mudaram em 23/12/2026: aqui ficam os
+  // cenários sem elas; as taxas novas são conferidas em "taxas de marketplace"
+  const iguais = amostra.filter(({ scenario: { actions } }) => ["shopee", "meli"].every((c) =>
+    !actions.some((a) => a.t === "toggle" && a.cost === c && a.on) || actions.some((a) => a.t === `${c}Tier` && a.tier === "custom")));
+
+  it(`${iguais.length} cenários dão o mesmo resultado da V3`, () => {
+    expect(iguais.length).toBeGreaterThan(80);
+    for (const { scenario, v3 } of iguais) {
       const { r, href } = run(scenario);
       expect(!!r).toBe(v3.valid);
       if (!r) continue;
@@ -233,7 +250,7 @@ describe("preço de venda próprio", () => {
     const r = calc([...pro, sale("50")], "profissional");
     const value = (id: string) => r.proCosts.find((c) => c.id === id)!.value;
     expect(value("taxes")).toBeCloseTo(3, 10); // 6% de 50
-    expect(value("shopee")).toBeCloseTo(50 * 0.2 + 4, 10); // faixa de R$ 8 a R$ 80
+    expect(value("shopee")).toBeCloseTo(50 * 0.2 + 4.5, 10); // faixa de R$ 9 a R$ 79,99
     // o que sobra depois de todos os custos é o lucro
     expect(r.finalPrice - r.totalCost).toBeCloseTo(r.profit, 10);
   });
@@ -242,6 +259,66 @@ describe("preço de venda próprio", () => {
     const r = calc([{ type: "set", id: "plateQty", value: "4" }, sale("12,5")]);
     expect(r.finalPrice).toBe(12.5);
     expect(r.plateTotal).toBe(50);
+  });
+});
+
+describe("taxas de marketplace", () => {
+  const settings = defaultStoreSettings();
+  // escritas aqui de novo, à parte do motor: o que cada site cobra sobre o preço anunciado
+  const cobra = {
+    shopee: (p: number) => p < 9 ? p * 0.2 + p / 2 : p < 80 ? p * 0.2 + 4.5 : p < 100 ? p * 0.14 + 16 : p < 200 ? p * 0.14 + 20 : p * 0.14 + 26,
+    premium: (p: number) => p * 0.17 + (p < 79 ? 6 : 0),
+    classico: (p: number) => p * 0.12 + (p < 79 ? 6 : 0),
+  };
+  function venda(tipo: keyof typeof cobra, lucro: number, imposto: number, round: boolean, extra: FormAction[] = []) {
+    let state: FormState = initialFormState(settings, "profissional", {});
+    const d = (a: FormAction) => { state = formReducer(state, a); };
+    // liga a taxa ANTES de preencher: a faixa precisa acompanhar o preço depois
+    d({ type: "toggle", cost: tipo === "shopee" ? "shopee" : "meli", on: true, settings });
+    d({ type: "set", id: "proMeliAdType", value: tipo === "classico" ? "classico" : "premium" });
+    d({ type: "set", id: "kwhPrice", value: "0.85" });
+    d({ type: "set", id: "materialSelect", value: "pla-basic" });
+    d({ type: "set", id: "printHours", value: "0" });
+    d({ type: "set", id: "printMinutes", value: "10" });
+    d({ type: "set", id: "printGrams", value: "1" });
+    d({ type: "set", id: "marginFixed", value: lucro.toFixed(2) });
+    d({ type: "set", id: "roundToggle", value: round });
+    if (imposto) { d({ type: "toggle", cost: "taxes", on: true, settings }); d({ type: "set", id: "proTaxes", value: String(imposto) }); }
+    extra.forEach(d);
+    return calculate(state.values, state.mode, settings, state.shopeeTier, state.meliTier)!;
+  }
+
+  it("depois da cobrança real e do imposto, sempre sobram os custos e o lucro", () => {
+    const furos: string[] = [];
+    for (const tipo of ["shopee", "premium", "classico"] as const) for (const imposto of [0, 6]) for (const round of [false, true]) {
+      for (let lucro = 0.5; lucro < 260; lucro += 0.37) {
+        const r = venda(tipo, lucro, imposto, round);
+        const p = Math.round(r.finalPrice * 100) / 100;
+        const sobra = p - cobra[tipo](p) - (p * imposto) / 100;
+        const preciso = r.baseCost + lucro;
+        // 2 centavos de folga: a taxa entra na conta arredondada em centavos
+        if (sobra < preciso - 0.02) furos.push(`${tipo} ${imposto}% round=${round} lucro ${lucro.toFixed(2)}: preço ${p}, sobra ${sobra.toFixed(2)}, precisa ${preciso.toFixed(2)}`);
+        // e não cobra a mais: fora a virada dos R$ 79 no Mercado Livre, sem ,99 a conta fecha exata
+        if (!round && sobra > preciso + 0.02 && p !== 79) furos.push(`${tipo} a mais: ${p}`);
+      }
+    }
+    expect(furos.slice(0, 10)).toEqual([]);
+  });
+
+  it("Mercado Livre: quando não cabe em faixa nenhuma, começa em R$ 79 com a taxa certa", () => {
+    const r = venda("premium", 60, 0, false);
+    expect(r.finalPrice).toBe(79);
+    expect(r.proCosts[0].value).toBeCloseTo(79 * 0.17, 2);
+    expect(r.roundingDiff).toBeCloseTo(79 - r.calculatedPrice, 10);
+  });
+
+  it("a faixa muda junto com o preço, e orçamento antigo com faixa fixa passa a acompanhar", () => {
+    const taxa = (lucro: number) => venda("shopee", lucro, 0, false).proCosts[0].value;
+    expect(taxa(1)).toBeCloseTo(venda("shopee", 1, 0, false).finalPrice * 0.7, 2);
+    expect(taxa(170)).toBeCloseTo(venda("shopee", 170, 0, false).finalPrice * 0.14 + 26, 2);
+    const antigo = formReducer(initialFormState(settings, "basico", {}), { type: "restore", settings,
+      snapshot: { mode: "profissional", values: {}, shopeeTier: 2, meliTier: "below" } as any });
+    expect([antigo.shopeeTier, antigo.meliTier]).toEqual([null, null]);
   });
 });
 
