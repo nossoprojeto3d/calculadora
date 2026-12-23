@@ -614,3 +614,13 @@ test("% de lucro: fora da tela, mas na mensagem completa", async ({ page }) => {
   const href = await page.getByRole("link", { name: "Enviar no WhatsApp" }).getAttribute("href");
   expect(decodeURIComponent(href!)).toContain("(150% sobre o custo)");
 });
+
+test("Dados para o cliente fica alinhado com as outras seções", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: /Dados para o cliente/ }).click();
+  const bordas = (id: string) => page.locator(`[data-field=${id}] .field-box`).evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    return [Math.round(r.left), Math.round(r.right)];
+  });
+  expect(await bordas("clientName")).toEqual(await bordas("jobName"));
+});

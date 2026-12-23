@@ -596,12 +596,12 @@ function ClientSection({ calc }: { calc: ReturnType<typeof useCalculator> }) {
   const pasteKey = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘V" : "Ctrl+V";
 
   return (
-    <section id="secao-cliente" className="bezel" aria-labelledby="secao-cliente-title">
-      <div className="bezel-core">
+    <section id="secao-cliente" className="min-w-0" aria-labelledby="secao-cliente-title">
+      <div>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="secao-cliente-campos"
-          className="flex min-h-[64px] w-full items-center gap-3 px-4 text-left sm:px-6">
+          className="flex min-h-[44px] w-full items-center gap-3 text-left">
           <span className="flex-1">
-            <span id="secao-cliente-title" className="block text-[17px] font-bold">{t("Dados para o cliente")}</span>
+            <span id="secao-cliente-title" className="block text-[20px] font-bold leading-tight">{t("Dados para o cliente")}</span>
             <span className="block text-[13px] text-ink-3">{t("Opcional. Só no orçamento do cliente.")}</span>
           </span>
           <CaretDown size={18} className={`shrink-0 text-ink-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -609,11 +609,11 @@ function ClientSection({ calc }: { calc: ReturnType<typeof useCalculator> }) {
         <AnimatePresence initial={false}>
           {open && (
             <m.div id="secao-cliente-campos" key="campos" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
-              exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
-              <div className="flex flex-col gap-5 border-t border-line px-4 pb-5 pt-5 sm:px-6 sm:pb-6">
+              exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }} className="-mx-1 overflow-hidden px-1">
+              <div className="flex flex-col gap-4 pb-1 pt-4">
                 <InputField id="clientName" kind="text" label={t("Para quem é")} placeholder={t("Ex: Maria")} autoComplete="off"
                   value={str("clientName")} onChange={(x) => set("clientName", x)} />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
                   <InputField id="deliveryTime" kind="text" label={t("Prazo de entrega")} placeholder={t("Ex: 5 dias úteis")}
                     value={str("deliveryTime")} onChange={(x) => set("deliveryTime", x)} />
                   <InputField id="validityDays" kind="numeric" label={t("Validade do orçamento")} suffix={t("dias")} placeholder="7"
