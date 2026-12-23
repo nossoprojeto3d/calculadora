@@ -43,6 +43,13 @@ export const telas: Traducoes = {
     "Con impuestos: divide el total de la factura de luz por los kWh del mes. Promedio en Brasil: cerca de R$ 1,10.",
     "Including taxes: divide your electric bill total by the month's kWh. Brazil average: about R$ 1,10.",
   ],
+  "{valor} parece a tarifa sem impostos. Com eles, a média é {media}.": [
+    "{valor} parece a tarifa sem impostos. Com eles, a média é {media}.",
+    "{valor} parece la tarifa sin impuestos. Con ellos, el promedio es {media}.",
+    "{valor} looks like the rate before taxes. With them, the average is {media}.",
+  ],
+  "Usar {media}": ["Usar {media}", "Usar {media}", "Use {media}"],
+  "O meu está certo": ["O meu está certo", "El mío está bien", "Mine is right"],
   "Com impostos: divida o total da conta de luz pelos kWh do mês.": [
     "Com impostos: divida o total da fatura da luz pelos kWh do mês.",
     "Con impuestos: divide el total de la factura de luz por los kWh del mes.",

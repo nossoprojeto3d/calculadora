@@ -15,6 +15,7 @@ export const KEYS = {
   customPrinter: "np3d_custom_printer",
   history: "np3d_history",
   installDismissed: "np3d_install_banner_dismissed",
+  kwhConfirmed: "np3d_kwh_confirmed",
   freePopup: "np3d_free_popup_last_shown",
   legacyDraft: "np3d_draft",
   storeLogo: "np3d_store_logo",

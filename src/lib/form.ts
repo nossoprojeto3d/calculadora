@@ -11,7 +11,7 @@
 
 import { t } from "./i18n";
 import type { Mesa } from "./fatiador";
-import { CUSTOM_PRINTER_ID, MATERIALS, PRINTERS, PRO_COSTS, RETIRED_PRINTERS, type ProCostId } from "./data";
+import { CUSTOM_PRINTER_ID, KWH_REFERENCE, MATERIALS, PRINTERS, PRO_COSTS, RETIRED_PRINTERS, type ProCostId } from "./data";
 import {
   EXTRA_FILAMENTS_MAX, PLATE_QTY_MAX, computeAutoWearValue, emptyValues, proFieldId, proToggleId, sanitizeDecimal, sanitizeInteger,
   type ExtraFilament, type FormValues, type MeliTier, type Mode, type ShopeeTier, type StoreSettings, moedaAtiva } from "./calc";
@@ -282,7 +282,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
       set("printerSelect", keepPrinter ? String(v.printerSelect) : "a1-combo");
       set("materialSelect", "pla-basic");
       set("pricePerKg", "109.90");
-      set("kwhPrice", String(v.kwhPrice || "").trim() || "1.10");
+      set("kwhPrice", String(v.kwhPrice || "").trim() || KWH_REFERENCE);
       set("jobName", t("Suporte de celular"));
       set("plateQty", "1");
       set("printHours", "2");

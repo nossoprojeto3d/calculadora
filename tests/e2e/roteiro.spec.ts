@@ -477,3 +477,30 @@ test("arquivo que não serve avisa e não mexe no que já estava preenchido", as
   await expect(page.locator(".arquivo [role=alert]")).toContainText("Não achei tempo e peso");
   expect(await price(page)).toBe(before);
 });
+
+test("kWh sem impostos: avisa no campo, corrige o valor salvo e some de vez", async ({ page }) => {
+  await page.goto("./");
+  await page.evaluate(() => localStorage.setItem("np3d_store_settings", JSON.stringify({ kwhPrice: "0.85" })));
+  await page.evaluate(() => navigator.serviceWorker?.ready); // recarregar no meio do registro dá erro no Safari
+  await page.reload();
+  const aviso = page.getByText("parece a tarifa sem impostos");
+  await expect(aviso).toBeVisible();
+  await page.locator("#roundToggle").click(); // desligado: corrigir o kWh não pode religar
+  const arredonda = await page.locator("#roundToggle").getAttribute("aria-checked");
+  await page.getByRole("button", { name: /^Usar R\$\s1,10$/ }).click();
+  await expect(page.locator("#kwhPrice")).toHaveValue("1,10");
+  await expect(aviso).toHaveCount(0);
+  expect(await page.locator("#roundToggle").getAttribute("aria-checked")).toBe(arredonda);
+  await page.reload();
+  await expect(page.locator("#kwhPrice")).toHaveValue("1,10");
+  // de 0,90 para cima não avisa; abaixo, "O meu está certo" vale para as próximas aberturas
+  await page.fill("#kwhPrice", "0,90");
+  await expect(aviso).toHaveCount(0);
+  await page.fill("#kwhPrice", "0,70");
+  await expect(aviso).toBeVisible();
+  await page.getByRole("button", { name: "O meu está certo" }).click();
+  await expect(aviso).toHaveCount(0);
+  await page.reload();
+  await page.fill("#kwhPrice", "0,70");
+  await expect(aviso).toHaveCount(0);
+});

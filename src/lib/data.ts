@@ -68,6 +68,11 @@ export const RETIRED_PRINTERS: Record<string, { power: string; price: string }> 
 };
 export const CUSTOM_PRINTER_LIFESPAN_HOURS = 8000;
 
+// kWh residencial com impostos (R$), usado na dica e no exemplo; abaixo de
+// KWH_LOW a pessoa provavelmente digitou a tarifa sem impostos.
+export const KWH_REFERENCE = "1.10";
+export const KWH_LOW = 0.9;
+
 // Energia além da potência × horas (as fontes estão no CLAUDE.md)
 export const ENERGY = {
   /** kWh para aquecer mesa e bico, uma vez por mesa impressa */

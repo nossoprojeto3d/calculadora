@@ -10,7 +10,7 @@ import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "
 import {
   ArrowUpRight, CaretDown, ClockCounterClockwise, DownloadSimple, GearSix, ImageSquare, InstagramLogo, Minus, Play, Plus, Trash, X,
 } from "@phosphor-icons/react";
-import { CUSTOM_PRINTER_ID } from "./lib/data";
+import { CUSTOM_PRINTER_ID, KWH_LOW, KWH_REFERENCE } from "./lib/data";
 import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getExtraFilaments, getPlateQty, moedaAtiva, simboloMoeda } from "./lib/calc";
 import { KEYS, read, readPhotoFile, remove, track, write } from "./lib/storage";
 import { idiomaAtivo, t, usarIdioma, type Idioma } from "./lib/i18n";
@@ -144,10 +144,21 @@ export default function App() {
   const setSettingsOpen = (o: boolean, tela: TelaConfig = "inicio") => { setSettingsInicio(tela); setSettingsOpenState(o); };
   const [supportOpen, setSupportOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(() => read(KEYS.installDismissed) === "1");
+  const [kwhConfirmed, setKwhConfirmed] = useState(() => read(KEYS.kwhConfirmed) === "1");
   const supportScheduled = useRef(false);
 
   const err = (id: string) => (state.errors.includes(id) ? errors()[id] ?? null : null);
   const str = (id: string) => String(v[id] ?? "");
+  const kwh = Number(v.kwhPrice) || 0;
+  const kwhLow = !kwhConfirmed && moedaAtiva() === "BRL" && kwh > 0 && kwh < KWH_LOW;
+  const fixKwh = () => {
+    const saved = Number(settings.kwhPrice) || 0;
+    if (saved > 0 && saved < KWH_LOW) {
+      calc.updateSettings({ ...settings, kwhPrice: KWH_REFERENCE });
+      set("roundToggle", v.roundToggle); // salvar as configurações repõe o padrão do arredondamento
+    }
+    set("kwhPrice", KWH_REFERENCE);
+  };
 
   /** Leva até um campo (com foco), descontando o cabeçalho fixo. */
   const jumpTo = useCallback((id: string) => {
@@ -339,7 +350,15 @@ export default function App() {
               </AnimatePresence>
               <InputField id="kwhPrice" label={t("Valor do kWh da sua energia")} prefix={simboloMoeda()} suffix="/kWh" placeholder="1,10"
                 value={str("kwhPrice")} onChange={(x) => set("kwhPrice", x)} error={err("kwhPrice")}
-                hint={moedaAtiva() === "BRL" ? t("Com impostos: divida o total da conta de luz pelos kWh do mês. Média no Brasil: cerca de R$ 1,10.") : t("Com impostos: divida o total da conta de luz pelos kWh do mês.")} />
+                hint={kwhLow ? (
+                  <>
+                    <span className="block font-medium text-ink">{t("{valor} parece a tarifa sem impostos. Com eles, a média é {media}.", { valor: brl(kwh), media: brl(Number(KWH_REFERENCE)) })}</span>
+                    <span className="flex flex-wrap gap-x-5">
+                      <button type="button" className="link-acao" onClick={fixKwh}>{t("Usar {media}", { media: brl(Number(KWH_REFERENCE)) })}</button>
+                      <button type="button" className="link-acao" onClick={() => { setKwhConfirmed(true); write(KEYS.kwhConfirmed, "1"); }}>{t("O meu está certo")}</button>
+                    </span>
+                  </>
+                ) : moedaAtiva() === "BRL" ? t("Com impostos: divida o total da conta de luz pelos kWh do mês. Média no Brasil: cerca de R$ 1,10.") : t("Com impostos: divida o total da conta de luz pelos kWh do mês.")} />
             </Section>
 
             <Section id="secao-filamento" title={t("Filamento")}>
