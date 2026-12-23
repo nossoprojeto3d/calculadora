@@ -1,9 +1,10 @@
 /* Avisos: toast rápido, popup de apoio (1x por semana), instruções de instalação no iPhone e banner de instalar. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { DeviceMobile, Export, Heart, InstagramLogo, X } from "@phosphor-icons/react";
 import type { Toast } from "../lib/useCalculator";
+import { KEYS, read, write } from "../lib/storage";
 import { t } from "../lib/i18n";
 
 export function QuickToast({ toast }: { toast: Toast }) {
@@ -84,5 +85,52 @@ export function IosInstallDialog({ open, onOpenChange }: { open: boolean; onOpen
       </ol>
       <button type="button" className="btn btn-secondary mt-6 w-full" onClick={() => onOpenChange(false)}>{t("Entendi")}</button>
     </CenterDialog>
+  );
+}
+
+// ---------------------------------------------------------
+// DICA DAS CONFIGURAÇÕES: balão na engrenagem para quem nunca a abriu
+// ---------------------------------------------------------
+export function useDicaConfig() {
+  const [visivel, setVisivel] = useState(false);
+  useEffect(() => {
+    if (read(KEYS.settingsSeen) || read(KEYS.settings)) return;
+    // um aviso por vez: espera a resposta ao de cookies
+    const id = setInterval(() => {
+      if (document.getElementById("np3d-cookies")) return;
+      clearInterval(id);
+      if (!read(KEYS.settingsSeen)) setVisivel(true);
+    }, 1500);
+    return () => clearInterval(id);
+  }, []);
+  return {
+    visivel,
+    /** some só nesta visita */
+    esconder: () => setVisivel(false),
+    /** não aparece mais */
+    dispensar: () => { setVisivel(false); write(KEYS.settingsSeen, "1"); },
+  };
+}
+
+export function DicaConfig({ onAbrir, onFechar, onFora }: { onAbrir: () => void; onFechar: () => void; onFora: () => void }) {
+  const caixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const tocou = (e: PointerEvent) => { if (!caixa.current?.contains(e.target as Node)) onFora(); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") onFechar(); };
+    document.addEventListener("pointerdown", tocou);
+    document.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("pointerdown", tocou); document.removeEventListener("keydown", tecla); };
+  });
+  return (
+    <div ref={caixa} className="dica-config" role="status">
+      <div className="flex items-start gap-1">
+        <p className="flex-1 pt-2 text-[15px] font-semibold leading-tight">{t("Deixe a calculadora do seu jeito")}</p>
+        <button type="button" className="flex size-9 shrink-0 items-center justify-center rounded-full" aria-label={t("Fechar aviso")} onClick={onFechar}>
+          <X size={15} aria-hidden="true" />
+        </button>
+      </div>
+      <p className="pr-3 text-[14px] leading-[1.4]">{t("Salve sua impressora, o preço do kWh e o seu lucro nas Configurações. Eles já vêm preenchidos na próxima vez.")}</p>
+      <button type="button" className="min-h-[44px] text-[14.5px] font-semibold underline underline-offset-4" onClick={onAbrir}>{t("Abrir Configurações")}</button>
+    </div>
   );
 }

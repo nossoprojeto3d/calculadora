@@ -16,6 +16,7 @@ export const KEYS = {
   history: "np3d_history",
   installDismissed: "np3d_install_banner_dismissed",
   kwhConfirmed: "np3d_kwh_confirmed",
+  settingsSeen: "np3d_settings_seen",
   freePopup: "np3d_free_popup_last_shown",
   legacyDraft: "np3d_draft",
   storeLogo: "np3d_store_logo",

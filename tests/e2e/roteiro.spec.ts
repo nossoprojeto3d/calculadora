@@ -15,6 +15,7 @@ test.beforeEach(async ({ page }) => {
       localStorage.clear();
       localStorage.setItem("nossoprojeto3d-medicao", "denied");
       localStorage.setItem("np3d_free_popup_last_shown", String(Date.now()));
+      localStorage.setItem("np3d_settings_seen", "1"); // a dica da engrenagem tem teste próprio
       sessionStorage.setItem("np3d_teste", "1");
     }
   });
@@ -474,7 +475,55 @@ test("arquivo que não serve avisa e não mexe no que já estava preenchido", as
   const before = await price(page);
   await page.getByLabel("Arquivo do fatiador").setInputFiles({ name: "foto.3mf", mimeType: "", buffer: Buffer.from("nada") });
   await expect(page.locator(".arquivo [role=alert]")).toContainText("Não achei tempo e peso");
+  // .3mf de projeto, sem o resumo do fatiador (aqui, um ZIP vazio)
+  await page.getByLabel("Arquivo do fatiador").setInputFiles({ name: "projeto.3mf", mimeType: "", buffer: Buffer.concat([Buffer.from("PK\x05\x06", "latin1"), Buffer.alloc(18)]) });
+  await expect(page.locator(".arquivo [role=alert]")).toContainText("digite aqui os dois números");
   expect(await price(page)).toBe(before);
+});
+
+test("quem nunca abriu as Configurações vê a dica, que some de vez ao abrir ou fechar", async ({ page }) => {
+  await page.goto("./");
+  await page.evaluate(() => navigator.serviceWorker?.ready);
+  const dica = page.locator(".dica-config");
+  const recomecar = async () => { await page.evaluate(() => localStorage.removeItem("np3d_settings_seen")); await page.reload(); };
+  // um aviso por vez: com o de cookies na tela (só existe no site oficial), a dica espera
+  await page.evaluate(() => sessionStorage.setItem("simular_cookies", "1"));
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+    if (!sessionStorage.getItem("simular_cookies")) return;
+    sessionStorage.removeItem("simular_cookies");
+    document.body.append(Object.assign(document.createElement("div"), { id: "np3d-cookies" }));
+  }));
+  await recomecar();
+  await page.waitForTimeout(2500);
+  await expect(dica).toHaveCount(0);
+  await page.evaluate(() => document.getElementById("np3d-cookies")!.remove());
+  await expect(dica).toBeVisible();
+  // tocar fora esconde só nesta visita
+  await page.locator("#jobName").click();
+  await expect(dica).toHaveCount(0);
+  await page.reload();
+  await dica.getByRole("button", { name: "Abrir Configurações" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("np3d_settings_seen"))).toBe("1");
+  await recomecar();
+  await dica.getByRole("button", { name: "Fechar aviso" }).click();
+  await page.reload();
+  await page.waitForTimeout(2500);
+  await expect(dica).toHaveCount(0);
+});
+
+test("tema: claro por padrão mesmo com o aparelho no escuro, e a escolha fica salva", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("./");
+  await page.evaluate(() => navigator.serviceWorker?.ready);
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "light");
+  for (const [salvo, visto] of [["system", "dark"], ["dark", "dark"], ["light", "light"]]) {
+    await page.evaluate((x) => localStorage.setItem("np3d_theme", x), salvo);
+    await page.reload();
+    await expect(html).toHaveAttribute("data-theme", visto);
+    expect(await page.evaluate(() => localStorage.getItem("np3d_theme"))).toBe(salvo);
+  }
 });
 
 test("kWh sem impostos: avisa no campo, corrige o valor salvo e some de vez", async ({ page }) => {

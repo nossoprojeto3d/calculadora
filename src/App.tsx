@@ -25,7 +25,7 @@ import { ArquivoFatiado } from "./components/ArquivoFatiado";
 import { Parceiro } from "./components/Parceiro";
 import { HistorySheet } from "./components/HistorySheet";
 import { SettingsSheet, type TelaConfig } from "./components/SettingsSheet";
-import { IosInstallDialog, QuickToast, SupportDialog } from "./components/Overlays";
+import { DicaConfig, IosInstallDialog, QuickToast, SupportDialog, useDicaConfig } from "./components/Overlays";
 import { BotoesMiniCalc, MiniCalcs, type QualCalc } from "./components/MiniCalcs";
 
 export type Theme = "system" | "light" | "dark";
@@ -48,12 +48,12 @@ const MARGIN_SHORTCUTS = [0, 50, 100, 150, 200];
 const FREE_POPUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // ---------------------------------------------------------
-// TEMA (Sistema / Claro / Escuro)
+// TEMA (Sistema / Claro / Escuro). Padrão: claro; o mesmo vale em public/tema.js
 // ---------------------------------------------------------
 function useTheme() {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = read(KEYS.theme);
-    return saved === "light" || saved === "dark" ? saved : "system";
+    return saved === "system" || saved === "dark" ? saved : "light";
   });
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: light)");
@@ -63,12 +63,11 @@ function useTheme() {
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "light" ? "#E9E6F5" : "#171029");
     };
     apply();
+    write(KEYS.theme, theme);
     if (theme === "system") {
-      try { localStorage.removeItem(KEYS.theme); } catch { /* sem problema */ }
       mq.addEventListener("change", apply);
       return () => mq.removeEventListener("change", apply);
     }
-    write(KEYS.theme, theme);
   }, [theme]);
   return [theme, setTheme] as const;
 }
@@ -140,7 +139,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpenState] = useState(false);
   const [settingsInicio, setSettingsInicio] = useState<TelaConfig>("inicio");
   /** abre a engrenagem (na tela principal ou direto numa subtela, ex.: "loja") */
-  const setSettingsOpen = (o: boolean, tela: TelaConfig = "inicio") => { setSettingsInicio(tela); setSettingsOpenState(o); };
+  const setSettingsOpen = (o: boolean, tela: TelaConfig = "inicio") => { setSettingsInicio(tela); setSettingsOpenState(o); if (o) dica.dispensar(); };
+  const dica = useDicaConfig();
   const [supportOpen, setSupportOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(() => read(KEYS.installDismissed) === "1");
   const [kwhConfirmed, setKwhConfirmed] = useState(() => read(KEYS.kwhConfirmed) === "1");
@@ -267,7 +267,7 @@ export default function App() {
           zIndex: "var(--z-header)", background: "color-mix(in oklab, var(--bg) 97%, transparent)", paddingTop: "env(safe-area-inset-top)",
           backdropFilter: "blur(20px) saturate(160%)", WebkitBackdropFilter: "blur(20px) saturate(160%)",
         }}>
-        <div className="mx-auto flex h-[60px] max-w-[1180px] items-center gap-2 px-4 sm:px-6">
+        <div className="relative mx-auto flex h-[60px] max-w-[1180px] items-center gap-2 px-4 sm:px-6">
           <a href="./" className="flex min-w-0 flex-1 items-center gap-2.5">
             <img src={`${import.meta.env.BASE_URL}assets/logo.png`} alt="" width={30} height={36} className="brand-logo h-9 w-auto" />
             <span className="flex min-w-0 flex-col leading-tight">
@@ -295,6 +295,7 @@ export default function App() {
           <button type="button" className="icon-btn" aria-label={t("Configurações")} title={t("Configurações")} onClick={() => setSettingsOpen(true)}>
             <GearSix size={21} />
           </button>
+          {dica.visivel && !historyOpen && !supportOpen && <DicaConfig onAbrir={() => setSettingsOpen(true)} onFechar={dica.dispensar} onFora={dica.esconder} />}
         </div>
       </header>
 
@@ -339,7 +340,6 @@ export default function App() {
                   </button>
                 )}
               </div>
-              <ArquivoFatiado calc={calc} />
               <ModeSwitch mode={state.mode} onChange={calc.setMode} />
             </div>
 
@@ -408,6 +408,7 @@ export default function App() {
                 {plate ? `${t("Tempo e peso da mesa inteira; o preço sai por peça.")}${perPiece ? ` ${t("Por peça: {porPeca}.", { porPeca: perPiece })}` : ""}`
                   : t("Tempo e peso estão no fatiador. Várias iguais na mesa? Aumente as peças.")}
               </p>
+              <ArquivoFatiado calc={calc} />
             </Section>
 
             <AnimatePresence initial={false}>

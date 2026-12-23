@@ -286,12 +286,7 @@
     line-height: 1.35;
   }
 
-  .arquivo {
-    padding: 14px 16px;
-    border: 1.5px dashed var(--accent);
-    border-radius: 10px;
-    transition: background-color 0.2s;
-  }
+  .arquivo { position: relative; margin-top: -10px; border-radius: 10px; }
   .arquivo[data-arrastando] { background: var(--accent-soft); }
 
   .barra-fixa {
@@ -411,6 +406,31 @@
   }
   .icon-btn:hover { background: var(--surface-3); color: var(--ink); }
   .icon-btn:active { transform: scale(0.94); }
+
+  /* balão que aponta para a engrenagem (o botão tem 44px: a seta fica no meio dele) */
+  .dica-config {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 16px;
+    width: min(300px, calc(100vw - 32px));
+    padding: 6px 6px 2px 16px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 14px 32px -12px rgb(var(--shadow-tint) / 0.6);
+  }
+  @media (min-width: 640px) { .dica-config { right: 24px; } }
+  .dica-config::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: 15px;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: inherit;
+    transform: rotate(45deg);
+  }
 
   /* interruptor */
   .switch-root {

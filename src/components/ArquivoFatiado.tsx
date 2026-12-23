@@ -35,7 +35,7 @@ export function ArquivoFatiado({ calc }: { calc: Calculator }) {
       setEstado({
         tipo: "erro",
         texto: e instanceof ErroFatiador && e.motivo === "naoFatiado"
-          ? t("Esse arquivo ainda não foi fatiado. No Bambu Studio ou OrcaSlicer, fatie e use Arquivo → Exportar → Exportar arquivo fatiado.")
+          ? t("Esse arquivo é o projeto e ainda não tem tempo nem peso. Fatie e digite aqui os dois números que o fatiador mostra.")
           : t("Não achei tempo e peso nesse arquivo. Use o .3mf fatiado ou o .gcode que vai para a impressora."),
       });
     }
@@ -46,30 +46,21 @@ export function ArquivoFatiado({ calc }: { calc: Calculator }) {
       onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
       onDragLeave={() => setArrastando(false)}
       onDrop={(e) => { e.preventDefault(); setArrastando(false); abrir(e.dataTransfer.files[0]); }}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="min-w-[180px] flex-1">
-          <p className="text-[16px] font-semibold">{t("Abrir arquivo do fatiador")}</p>
-          <p className="hint" role="status">
-            {estado.tipo === "lendo" ? t("Lendo o arquivo…")
-              : estado.tipo === "pronto" ? <>{t("Preenchido:")} <strong className="font-semibold text-ink">{resumo(estado.mesa)}</strong></>
-              : t("Tempo e peso preenchidos sozinhos, de .3mf ou .gcode. O arquivo não sai do seu aparelho.")}
-          </p>
-        </div>
-        <button type="button" className="btn btn-secondary min-h-[44px] px-4 text-[15px]" disabled={estado.tipo === "lendo"} onClick={() => input.current?.click()}>
-          <FileArrowUp size={18} aria-hidden="true" />{estado.tipo === "pronto" ? t("Trocar arquivo") : t("Escolher arquivo")}
-        </button>
-        {/* sem "accept": o iPhone não conhece .3mf nem .gcode e deixaria os arquivos apagados */}
-        <input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label={t("Arquivo do fatiador")} onChange={(e) => abrir(e.target.files?.[0])} />
-      </div>
-      {estado.tipo === "erro" && <p className="error-text mt-2" role="alert">{estado.texto}</p>}
+      <button type="button" className="link-acao" disabled={estado.tipo === "lendo"} onClick={() => input.current?.click()}>
+        <FileArrowUp size={18} aria-hidden="true" />{estado.tipo === "lendo" ? t("Lendo o arquivo…") : estado.tipo === "pronto" ? t("Trocar arquivo") : t("Preencher com arquivo fatiado")}
+      </button>
+      {/* sem "accept": o iPhone não conhece .3mf nem .gcode e deixaria os arquivos apagados */}
+      <input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label={t("Arquivo do fatiador")} onChange={(e) => abrir(e.target.files?.[0])} />
+      {estado.tipo === "erro" && <p className="hint" role="alert">{estado.texto}</p>}
       {estado.tipo === "pronto" && (
-        <p className="hint mt-1">
+        <p className="hint" role="status">
+          {t("Preenchido:")} <strong className="font-semibold text-ink">{resumo(estado.mesa)}</strong>.{" "}
           {!estado.mesa.gramas ? t("Esse fatiador não grava o peso: preencha o peso à mão.")
             : t("Confira a impressora e o filamento: eles não mudam com o arquivo.")}
         </p>
       )}
       {estado.tipo === "escolher" && (
-        <div className="mt-3 flex flex-col gap-2" role="group" aria-label={t("Escolha a mesa")}>
+        <div className="mt-1 flex flex-col gap-2" role="group" aria-label={t("Escolha a mesa")}>
           <p className="text-[14px] font-medium text-ink-2">{t("O arquivo tem {n} mesas. Qual você quer calcular?", { n: estado.mesas.length })}</p>
           <div className="flex flex-wrap gap-2">
             {estado.mesas.map((m, i) => (
