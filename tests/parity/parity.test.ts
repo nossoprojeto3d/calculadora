@@ -48,7 +48,9 @@ describe.skipIf(!v3.length)("paridade com a V3", () => {
       if (JSON.stringify(newCosts) !== JSON.stringify(old.result.proCosts)) {
         diffs.push(`${tag}: custos PRO\n  V3  =${JSON.stringify(old.result.proCosts)}\n  nova=${JSON.stringify(newCosts)}`);
       }
-      if (href !== old.href) diffs.push(`${tag}: texto do WhatsApp diferente`);
+      // o "(35% sobre o custo)" ao lado do lucro é novo: a V3 não tinha
+      const hrefSemPct = decodeURIComponent(href!).replace(/ \(-?[\d.,]+% sobre o custo\)/, "");
+      if (hrefSemPct !== decodeURIComponent(old.href)) diffs.push(`${tag}: texto do WhatsApp diferente`);
     }
     expect(diffs.slice(0, 15).join("\n")).toBe("");
     expect(validCount).toBeGreaterThan(v3.length * 0.5);
