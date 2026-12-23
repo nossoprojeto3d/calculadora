@@ -3,7 +3,7 @@
 Calculadora de preço para impressão 3D, publicada no GitHub Pages: https://nossoprojeto3d.com.br/calculadora/ (repositório `calculadora`; o antigo `/calc-3d/` redireciona pelo site principal)
 Todo push na `main` vai direto pro ar: o GitHub Actions (`.github/workflows/publicar.yml`) roda os testes do cálculo, gera o build e publica. Instalável como PWA.
 
-Stack (V4): Vite + React + TypeScript + Tailwind v4, Motion (animações), Vaul (gavetas), Radix (diálogo e interruptor), Phosphor (ícones), jsPDF (npm). Libs e frameworks gratuitos podem entrar.
+Stack: Vite + React + TypeScript + Tailwind v4, Motion (animações), Vaul (gavetas), Radix (diálogo e interruptor), Phosphor (ícones), jsPDF (npm). Libs e frameworks gratuitos podem entrar.
 
 O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de mexer no cálculo.
 
@@ -20,6 +20,8 @@ O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de 
 - `src/lib/data.ts`: dados (`PRINTERS`, `MATERIALS`, `PRO_COSTS`, `SHOPEE_TIERS`, `MELI_DEFAULT_SETTINGS`).
 - `src/lib/calc.ts`: motor de cálculo, sem tela (fórmulas, validação, texto do WhatsApp).
 - `src/lib/cliente.ts`: orçamento para o cliente (texto do WhatsApp sem custos/lucro, com os dados da loja).
+- `src/lib/fatiador.ts` e `src/components/ArquivoFatiado.tsx`: tempo, peso e cores do `.3mf` fatiado (Bambu Studio, OrcaSlicer) ou `.gcode` (também PrusaSlicer; do Cura só o tempo).
+- `src/components/Acoes.tsx`: WhatsApp, copiar, PDF e salvar, usados pela etiqueta (computador) e pela barra fixa (celular).
 - `src/lib/form.ts`: comportamentos automáticos do formulário (preço/kg do material, desgaste). A faixa da Shopee/ML vem do preço (`pickTier` em `calc.ts`).
 - `src/lib/useCalculator.ts`: liga o formulário, as configurações, o resultado e "Meus orçamentos".
 - `src/lib/storage.ts`: localStorage (mesmas chaves da V3) e eventos de medição.
@@ -41,13 +43,16 @@ O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de 
 - O jsPDF vem do npm e só carrega no primeiro clique em "PDF" (import dinâmico).
 - Se adicionar um script ou domínio externo, atualize a CSP em `vite.config.ts`.
 - O orçamento para o cliente nunca pode mostrar custos, lucro, taxas ou valor-hora (o teste e2e 10 confere).
-- % de lucro (15/12/2026, pedido do Junior): no orçamento completo (Copiar/WhatsApp e PDF) o lucro sai como "R$ X (Y% sobre o custo)" e na tela o cartão Lucro mostra o % embaixo do valor. É sobre o **custo total** (`lucroPct`/`lucroComPct` em `calc.ts`), diferente do "lucro = N% do preço" da composição. Só nessa linha o texto difere da V3 (o teste de paridade aceita essa troca). O do cliente não muda.
+- % de lucro (15/12/2026, pedido do Junior): no orçamento completo (Copiar/WhatsApp e PDF) o lucro sai como "R$ X (Y% sobre o custo)" e na tela o cartão Lucro mostra o % embaixo do valor. É sobre o **custo total** (`lucroPct`/`lucroComPct` em `calc.ts`), diferente do "lucro = N% do preço" da composição. O texto só difere da V3 nessa linha, na do arredondamento e na das cores (quando existem); o teste de paridade aceita. O do cliente não muda.
 - Moeda (botão do símbolo no cabeçalho no computador; Configurações → Moeda no celular): Real (padrão), Dólar ou Euro, em `StoreSettings.currency`. Só troca o símbolo e a formatação (`brl()` e `simboloMoeda()` em `calc.ts`, ligados por `usarMoeda()` no `useCalculator`); não converte valores. As médias de preço do filamento e das impressoras (desgaste) são em real, então só entram quando a moeda é Real. Shopee e Mercado Livre continuam em real. Nunca escreva "R$" fixo na tela: use `simboloMoeda()`.
 - Idiomas: Português (Brasil, padrão), Português (Portugal), Español e English (globo do cabeçalho no computador, Configurações no celular); a escolha fica em `np3d_lang` (pt-BR não grava nada). Todo texto visível passa por `t("texto em pt-BR")`, com a chave literal em aspas duplas; as traduções ficam em `src/i18n/*.ts` como `[pt-PT, es, en]`, com `{marcadores}` para valores. O teste `tests/unit/i18n.test.ts` falha se algum `t("...")` ou texto de `data.ts` exibido ficar sem tradução. O idioma só troca textos e o formato das datas (`localeDatas()`): moeda continua a das Configurações (real por padrão) e números no formato brasileiro. O texto em pt-BR é a chave: mudar um texto em pt-BR exige atualizar a linha dele no dicionário.
 - Texto digitado sempre entra como texto no React (nunca `dangerouslySetInnerHTML`). Mantenha isso.
 - Os campos precisam ter fonte de pelo menos 16px, para o iPhone não dar zoom automático.
 - Emojis na mensagem do WhatsApp já quebraram. Teste a codificação do texto ao mexer nela (o teste e2e "WhatsApp" confere).
-- Identidade V4 "Grafite e Violeta": neutros grafite + um único acento violeta (`--accent`: #A48BFF no escuro, #7B5CFA no claro). Nada de verde na interface, nem no "ok". Geist no texto e nos números, Geist Mono só em detalhes técnicos. Laranja é a cor do Fatiô (antes Ajuste 3MF) e dourado a do site/catálogo: não use aqui.
+- Identidade V5 "Etiqueta" (23/12/2026, escolhida pelo Junior): o preço numa etiqueta de loja (`.etiqueta`: cantos cortados e furo), fundo lilás, tinta roxa escura e um único acento violeta (`--accent`: #5A2BE0 no claro, #A48BFF no escuro). Fonte Gabarito em tudo, raio de 10px, formulário direto no fundo, sem cartão em volta das seções. Nada de verde na interface, nem no "ok". Laranja é a cor do Fatiô (antes Ajuste 3MF) e dourado a do site/catálogo: não use como acento (na composição do preço cada parte tem a sua cor).
+- No celular a etiqueta vem primeiro, com custos e lucro recolhidos, e a barra fixa leva as ações. A barra se guia pelo teclado (`visualViewport`), não pelo foco: no Android o "voltar" fecha o teclado e mantém o foco.
+- Arquivo do fatiador: lido só no aparelho. O peso gravado já inclui a purga, então ela nunca é somada de novo; o campo de purga é só para quem digita à mão. O input de arquivo não tem `accept` de propósito (o iPhone bloquearia .3mf e .gcode).
+- Várias cores: a principal fica em `printGrams`/`pricePerKg` (iguais à V3) e as outras em `extraFilaments`. Com uma cor só, o resultado tem que continuar igual ao da V3.
 - O logo, o favicon e os ícones do app foram recoloridos em violeta (`node scripts/recolorir-logo.mjs`, a partir dos originais em `scripts/logo-dourado/`). As cores do aviso de cookies são trocadas em `src/styles.css`, sem mexer no `medicao.js` compartilhado.
 
 ## Imagens
@@ -57,6 +62,8 @@ O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de 
 - O service worker é gerado no build (vite-plugin-pwa) e reconhece arquivos novos sozinho; não há `CACHE_NAME` pra trocar à mão.
 
 ## Versões salvas
+
+A V4 "Grafite e Violeta" está na tag `backup-oficial-20261223`; a última V4, com as taxas corrigidas, é o commit `c8934fb`.
 
 As tags `estavel-2026-09-23` (V1, violeta/ciano), `backup-tons-dourados` (V2, preto e dourado) e `backup-pre-redesign-20261007` (V3, HTML/CSS/JS puros, antes da V4) são versões históricas. Não apague sem perguntar.
 
@@ -79,3 +86,4 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 14. Preço de venda próprio: "Editar preço" troca o preço pelo digitado (lucro, Shopee/ML e imposto refeitos sobre ele), vai no WhatsApp/PDF do completo e do cliente, avisa "Abaixo do custo" quando dá prejuízo e "Usar sugerido" volta à fórmula.
 15. Foto da peça no computador: além de escolher o arquivo, aceita colar (Ctrl+V / ⌘V, ex.: print) e arrastar a imagem pro campo. No celular, só escolher.
 11. No computador, a coluna da direita (modo + orçamento) fica fixa e cabe na tela; ela compacta em até 3 níveis (`data-density`) conforme o conteúdo cresce.
+16. Arquivo do fatiador (`tests/unit/fatiado.gcode.3mf`): preenche tempo, peso e cores; arquivo que não serve avisa e não mexe em nada.

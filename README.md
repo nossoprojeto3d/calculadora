@@ -7,8 +7,8 @@ frete, impostos e lucro. Gera o orçamento pronto para o WhatsApp e em PDF.
 Publicada em **https://nossoprojeto3d.com.br/calculadora/**. Funciona sem servidor:
 tudo fica no aparelho de quem usa.
 
-V4: Vite + React + TypeScript + Tailwind v4, com identidade própria
-("Grafite e Violeta") e o logo da Nosso Projeto 3D recolorido em violeta.
+V5: Vite + React + TypeScript + Tailwind v4, com identidade própria
+("Etiqueta") e o logo da Nosso Projeto 3D recolorido em violeta.
 
 ---
 
@@ -55,7 +55,9 @@ Em `src/lib/data.ts`:
 
 ## Como o preço é calculado
 
-1. **Filamento** = gramas ÷ 1000 × preço por kg
+1. **Filamento** = gramas ÷ 1000 × preço por kg, somando cada cor com o preço dela.
+   A purga digitada custa o preço médio das cores. Se o peso veio do arquivo
+   fatiado, a purga já está nele e não entra de novo
 2. **Energia** = potência (W) ÷ 1000 × horas × valor do kWh
 3. **Custos do negócio** (modo Profissional): desgaste, mão de obra, margem de
    falha (% sobre filamento + energia), embalagem e insumos entram na base do lucro.

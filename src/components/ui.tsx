@@ -92,24 +92,13 @@ export function Switch({ id, checked, onChange, label }: { id?: string; checked:
 }
 
 // ---------------------------------------------------------
-// SEÇÃO DO FORMULÁRIO (cartão com moldura dupla)
+// SEÇÃO DO FORMULÁRIO
 // ---------------------------------------------------------
-export function Section({ id, icon, title, aside, children, tone }: {
-  id?: string; icon: ReactNode; title: string; aside?: ReactNode; children: ReactNode; tone?: "pro";
-}) {
+export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="bezel" aria-labelledby={id ? `${id}-title` : undefined}>
-      <div className="bezel-core px-4 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-5">
-        <header className="mb-4 flex items-center gap-3">
-          <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl ${tone === "pro" ? "bg-accent-soft text-accent-text" : "bg-surface-2 text-ink-2"}`}
-            style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} aria-hidden="true">
-            {icon}
-          </span>
-          <h2 id={id ? `${id}-title` : undefined} className="flex-1 text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
-          {aside}
-        </header>
-        <div className="flex flex-col gap-5">{children}</div>
-      </div>
+    <section id={id} className="flex min-w-0 flex-col gap-4" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="text-[20px] font-bold leading-tight">{title}</h2>
+      {children}
     </section>
   );
 }

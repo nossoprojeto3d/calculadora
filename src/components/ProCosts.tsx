@@ -1,5 +1,4 @@
 /* Custos do modo Profissional: cada item liga/desliga e só entra na conta se ligado. */
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { GearSix, Warning } from "@phosphor-icons/react";
 import { PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
 import {
@@ -8,52 +7,35 @@ import {
 } from "../lib/calc";
 import { t } from "../lib/i18n";
 import type { Calculator } from "../lib/useCalculator";
-import { InputField, Switch } from "./ui";
+import { InputField } from "./ui";
 
 export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSettings: () => void }) {
-  return (
-    <div className="flex flex-col gap-2">
-      {PRO_COSTS.map((cost) => <ProCostRow key={cost.id} cost={cost} calc={calc} onOpenSettings={onOpenSettings} />)}
-    </div>
-  );
-}
-
-function ProCostRow({ cost, calc, onOpenSettings }: { cost: ProCost; calc: Calculator; onOpenSettings: () => void }) {
-  const reduce = useReducedMotion();
   const { state, resolved, toggle } = calc;
-  const on = state.values[proToggleId(cost.id)] === true;
-  const fieldId = proFieldId(cost.id);
-  const hasError = state.errors.includes(fieldId);
-  const value = String(resolved[fieldId] ?? "");
-
+  const isOn = (cost: ProCost) => state.values[proToggleId(cost.id)] === true;
+  const shown = (cost: ProCost) => {
+    const value = Number(resolved[proFieldId(cost.id)] ?? 0);
+    if (!(value > 0)) return null;
+    return cost.unit === "percent" ? `${String(value).replace(".", ",")}%` : cost.unit === "laborMinutes" ? `${String(value).replace(".", ",")} min` : brl(value);
+  };
   return (
-    <div className="rounded-2xl bg-surface-2 transition-shadow"
-      style={{ boxShadow: on ? "inset 0 0 0 1.5px var(--accent-line)" : "inset 0 0 0 1px var(--line)" }}
-      data-field={fieldId}>
-      <label className="flex min-h-[56px] cursor-pointer items-center gap-3 px-4">
-        <span className="flex-1 text-[15.5px] font-medium">{t(cost.label)}</span>
-        {on && Number(value) > 0 && cost.unit !== "percent" && cost.unit !== "laborMinutes" && (
-          <span className="num text-[13px] text-ink-2">{brl(Number(value))}</span>
-        )}
-        <Switch id={`${fieldId}Toggle`} checked={on} onChange={(v) => toggle(cost.id, v)} label={t(cost.label)} />
-      </label>
-      <AnimatePresence initial={false}>
-        {on && (
-          <m.div
-            key="body"
-            initial={reduce ? false : { height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-            className="overflow-hidden"
-          >
-            <div className="flex flex-col gap-3 px-4 pb-4">
-              <CostBody cost={cost} calc={calc} hasError={hasError} onOpenSettings={onOpenSettings} />
-            </div>
-          </m.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <>
+      <div className="flex flex-wrap gap-2">
+        {PRO_COSTS.map((cost) => (
+          <button key={cost.id} id={proToggleId(cost.id)} type="button" role="switch" aria-checked={isOn(cost)} aria-label={t(cost.label)}
+            className="chip" onClick={() => toggle(cost.id, !isOn(cost))}>
+            {t(cost.label)}{isOn(cost) && shown(cost) && <strong className="num font-semibold">{shown(cost)}</strong>}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 empty:hidden">
+        {PRO_COSTS.filter(isOn).map((cost) => (
+          <div key={cost.id} className="cartao flex flex-col gap-3" data-field={proFieldId(cost.id)}>
+            <h3 className="text-[16px] font-semibold">{t(cost.label)}</h3>
+            <CostBody cost={cost} calc={calc} hasError={state.errors.includes(proFieldId(cost.id))} onOpenSettings={onOpenSettings} />
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -170,7 +152,7 @@ function CustomRate({ prefix, calc, pctPlaceholder }: { prefix: "proShopee" | "p
     <div className="grid grid-cols-2 gap-3">
       <InputField id={`${prefix}CustomPct`} label={t("Comissão")} suffix="%" placeholder={pctPlaceholder}
         value={String(state.values[`${prefix}CustomPct`] ?? "")} onChange={(x) => set(`${prefix}CustomPct`, x)} />
-      <InputField id={`${prefix}CustomFixed`} label={t("Valor fixo")} prefix={simboloMoeda()} placeholder="4,00"
+      <InputField id={`${prefix}CustomFixed`} label={t("Valor fixo")} prefix={simboloMoeda()} placeholder="4,50"
         value={String(state.values[`${prefix}CustomFixed`] ?? "")} onChange={(x) => set(`${prefix}CustomFixed`, x)} />
     </div>
   );
@@ -211,16 +193,14 @@ function MeliBody({ calc, error }: { calc: Calculator; error: string | null }) {
     : t("{pct}% (sem custo fixo)", { pct: auto.commissionPct }));
   return (
     <>
-      <p className="flex gap-2 rounded-xl bg-surface px-3 py-2.5 text-[13px] leading-[1.45] text-ink-2"
+      <p className="flex gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-[13.5px] leading-[1.45] text-ink-2"
         style={{ boxShadow: "inset 0 0 0 1px var(--line)" }}>
         <Warning size={16} className="mt-px shrink-0 text-accent-text" aria-hidden="true" />
         <span>{t("Aproximação: não considera a categoria do produto (a comissão real varia) nem o frete grátis subsidiado acima de R$ 79. Confira no Simulador de Custos do Mercado Livre.")}</span>
       </p>
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1" style={{ boxShadow: "inset 0 0 0 1px var(--line)" }}
-        role="radiogroup" aria-label={t("Tipo de anúncio")}>
+      <div className="versoes" role="radiogroup" aria-label={t("Tipo de anúncio")}>
         {(["classico", "premium"] as const).map((ad) => (
-          <button key={ad} type="button" role="radio" aria-checked={adType === ad} onClick={() => set("proMeliAdType", ad)}
-            className={`min-h-[40px] rounded-full text-[14px] font-medium transition-colors ${adType === ad ? "bg-surface-3 text-ink" : "text-ink-3"}`}>
+          <button key={ad} type="button" role="radio" aria-checked={adType === ad} onClick={() => set("proMeliAdType", ad)}>
             {ad === "classico" ? t("Clássico") : t("Premium")}
           </button>
         ))}

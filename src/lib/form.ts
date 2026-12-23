@@ -10,10 +10,11 @@
    ========================================================= */
 
 import { t } from "./i18n";
+import type { Mesa } from "./fatiador";
 import { MATERIALS, PRINTERS, PRO_COSTS, type ProCostId } from "./data";
 import {
-  PLATE_QTY_MAX, computeAutoWearValue, emptyValues, proFieldId, proToggleId, sanitizeDecimal, sanitizeInteger,
-  type FormValues, type MeliTier, type Mode, type ShopeeTier, type StoreSettings, moedaAtiva } from "./calc";
+  EXTRA_FILAMENTS_MAX, PLATE_QTY_MAX, computeAutoWearValue, emptyValues, proFieldId, proToggleId, sanitizeDecimal, sanitizeInteger,
+  type ExtraFilament, type FormValues, type MeliTier, type Mode, type ShopeeTier, type StoreSettings, moedaAtiva } from "./calc";
 
 export interface FormState {
   values: FormValues;
@@ -30,7 +31,7 @@ export interface FormState {
 
 /** Campos de valor que aceitam vírgula (data-decimal na V3). */
 export const DECIMAL_FIELDS = new Set([
-  "kwhPrice", "customPrinterPower", "customPrinterPrice", "pricePerKg", "salePrice", "printGrams", "marginPct", "marginFixed",
+  "kwhPrice", "customPrinterPower", "customPrinterPrice", "pricePerKg", "salePrice", "printGrams", "purgeGrams", "marginPct", "marginFixed",
   "proShopeeCustomPct", "proShopeeCustomFixed", "proMeliCustomPct", "proMeliCustomFixed",
   ...PRO_COSTS.filter((c) => c.id !== "shopee" && c.id !== "meli").map((c) => proFieldId(c.id)),
 ]);
@@ -44,6 +45,8 @@ const WEAR_TRIGGERS = new Set(["printerSelect", "printHours", "printMinutes", "p
 export type FormAction =
   | { type: "set"; id: string; value: string | boolean }
   | { type: "toggle"; cost: ProCostId; on: boolean; settings: StoreSettings }
+  | { type: "extraFilaments"; list: ExtraFilament[] }
+  | { type: "sliced"; plate: Mesa }
   | { type: "shopeeTier"; tier: ShopeeTier }
   | { type: "meliTier"; tier: MeliTier }
   | { type: "mode"; mode: Mode }
@@ -136,6 +139,29 @@ function setField(state: FormState, id: string, raw: string | boolean): FormStat
   return { ...state, values, lastAutoWear, errors };
 }
 
+/** Troca a lista de cores extras. Sem nenhuma, a purga também sai da conta (o campo some da tela). */
+function setExtraFilaments(state: FormState, list: ExtraFilament[]): FormState {
+  const clean = list.slice(0, EXTRA_FILAMENTS_MAX).map((x) => ({ g: sanitizeDecimal(x.g), kg: sanitizeDecimal(x.kg), cor: x.cor }));
+  return {
+    ...state,
+    values: { ...state.values, extraFilaments: clean.length ? JSON.stringify(clean) : "", ...(clean.length ? {} : { purgeGrams: "" }) },
+    errors: state.errors.filter((e) => e !== "extraFilaments"),
+  };
+}
+
+/** Tempo e peso do arquivo fatiado. O peso dele já inclui a purga: o campo de purga fica vazio. */
+function applySliced(state: FormState, plate: Mesa): FormState {
+  // minutos sempre pra cima: 25min16s conta 26
+  const minutes = Math.ceil(plate.segundos / 60);
+  let s = setField(state, "printHours", String(Math.floor(minutes / 60)));
+  s = setField(s, "printMinutes", String(minutes % 60));
+  if (!plate.filamentos.length) return s;
+  const [main, ...others] = plate.filamentos;
+  s = setField(s, "printGrams", main.g.toFixed(2));
+  s = setField(s, "purgeGrams", "");
+  return setExtraFilaments(s, others.map((f) => ({ g: f.g.toFixed(2), kg: "", cor: f.cor })));
+}
+
 /** Liga/desliga um custo profissional (bindProCostEvents + exclusividade das taxas). */
 function toggleCost(state: FormState, cost: ProCostId, on: boolean, settings: StoreSettings): FormState {
   let s: FormState = { ...state, values: { ...state.values, [proToggleId(cost)]: on } };
@@ -180,6 +206,12 @@ export function formReducer(state: FormState, action: FormAction): FormState {
     case "toggle":
       return toggleCost(state, action.cost, action.on, action.settings);
 
+    case "extraFilaments":
+      return setExtraFilaments(state, action.list);
+
+    case "sliced":
+      return applySliced(state, action.plate);
+
     case "shopeeTier":
       return { ...state, shopeeTier: action.tier };
 
@@ -206,7 +238,8 @@ export function formReducer(state: FormState, action: FormAction): FormState {
 
     case "restore": {
       const snap = action.snapshot;
-      const values = { ...emptyValues(), ...state.values };
+      // orçamento salvo antes das cores não tem esses campos: não pode herdar os da tela
+      const values: FormValues = { ...emptyValues(), ...state.values, extraFilaments: "", purgeGrams: "" };
       // valores salvos por cima; as taxas de marketplace sempre se recalculam pela faixa
       Object.entries(snap.values || {}).forEach(([id, val]) => {
         if (id === proFieldId("shopee") || id === proFieldId("meli")) return;
@@ -242,6 +275,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
       set("printHours", "2");
       set("printMinutes", "30");
       set("printGrams", "45");
+      s = setExtraFilaments(s, []);
       set("salePrice", "");
       const margin = String(v.marginPct || "").trim() || (String(v.marginFixed || "").trim() ? "" : "100");
       if (margin) set("marginPct", margin);

@@ -1,18 +1,17 @@
 /* =========================================================
    CALCULADORA 3D — V4
-   Celular primeiro: formulário em seções, preço ao vivo numa barra fixa
-   embaixo e o orçamento completo logo depois do formulário. No computador,
-   duas colunas com o orçamento fixo ao lado.
+   Celular primeiro: a etiqueta com o preço no alto, o formulário embaixo e
+   uma barra fixa com WhatsApp, copiar, PDF e salvar. No computador, duas
+   colunas com a etiqueta fixa ao lado.
    ========================================================= */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import {
-  ArrowRight, ArrowUpRight, Briefcase, ClockCounterClockwise, Cylinder, DownloadSimple, GearSix, InstagramLogo,
-  CaretDown, ImageSquare, Minus, Play, Plus, Printer, Timer, Trash, TrendUp, UserCircle, X,
+  ArrowUpRight, CaretDown, ClockCounterClockwise, DownloadSimple, GearSix, ImageSquare, InstagramLogo, Minus, Play, Plus, Trash, X,
 } from "@phosphor-icons/react";
 import { CUSTOM_PRINTER_ID } from "./lib/data";
-import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getPlateQty, moedaAtiva, simboloMoeda } from "./lib/calc";
+import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getExtraFilaments, getPlateQty, moedaAtiva, simboloMoeda } from "./lib/calc";
 import { KEYS, read, readPhotoFile, remove, track, write } from "./lib/storage";
 import { idiomaAtivo, t, usarIdioma, type Idioma } from "./lib/i18n";
 import { SeletorIdioma, SeletorMoeda } from "./components/SeletorIdioma";
@@ -20,7 +19,10 @@ import { useCalculator } from "./lib/useCalculator";
 import { InputField, Section, Switch, useIsDesktop } from "./components/ui";
 import { MaterialPicker, PrinterPicker } from "./components/Pickers";
 import { ProCosts } from "./components/ProCosts";
-import { ResultPanel } from "./components/ResultPanel";
+import { FaltaPreencher, ResultPanel } from "./components/ResultPanel";
+import { Acoes, useCompartilhar, type Compartilhar } from "./components/Acoes";
+import { ArquivoFatiado } from "./components/ArquivoFatiado";
+import { Cores } from "./components/Cores";
 import { Parceiro } from "./components/Parceiro";
 import { HistorySheet } from "./components/HistorySheet";
 import { SettingsSheet, type TelaConfig } from "./components/SettingsSheet";
@@ -59,7 +61,7 @@ function useTheme() {
     const apply = () => {
       const resolved = theme === "system" ? (mq.matches ? "light" : "dark") : theme;
       document.documentElement.setAttribute("data-theme", resolved);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "light" ? "#F3F4F6" : "#0C0E11");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "light" ? "#E9E6F5" : "#171029");
     };
     apply();
     if (theme === "system") {
@@ -126,7 +128,8 @@ export default function App() {
   const [idioma, setIdioma] = useIdioma();
   const calc = useCalculator(idioma);
   const trocarIdioma = (i: Idioma) => { setIdioma(i); track("idioma", { idioma: i }); };
-  const { state, result, settings, set } = calc;
+  const { state, settings, set } = calc;
+  const share = useCompartilhar(calc);
   const v = state.values;
   const reduce = useReducedMotion();
   const desktop = useIsDesktop();
@@ -207,7 +210,8 @@ export default function App() {
   const qty = getPlateQty(v);
   const plate = qty > 1;
   const plateMinutes = (parseInt(str("printHours"), 10) || 0) * 60 + (parseInt(str("printMinutes"), 10) || 0);
-  const plateGrams = parseFloat(str("printGrams")) || 0;
+  const extras = getExtraFilaments(v);
+  const plateGrams = [str("printGrams"), str("purgeGrams"), ...extras.map((x) => x.g)].reduce((s, g) => s + (parseFloat(g) || 0), 0);
   const perPiece = [plateMinutes > 0 && formatDuration(plateMinutes / qty), plateGrams > 0 && `${formatGrams(plateGrams / qty)} g`].filter(Boolean).join(" · ");
 
   // ===================== RODAPÉ =====================
@@ -234,10 +238,8 @@ export default function App() {
 
   return (
     <LazyMotion features={domAnimation} strict>
-      <div className="grain" aria-hidden="true" />
-
       {/* ===================== CABEÇALHO ===================== */}
-      <header className="sticky top-0 border-b border-line/60"
+      <header className="sticky top-0"
         style={{
           zIndex: "var(--z-header)", background: "color-mix(in oklab, var(--bg) 97%, transparent)", paddingTop: "env(safe-area-inset-top)",
           backdropFilter: "blur(20px) saturate(160%)", WebkitBackdropFilter: "blur(20px) saturate(160%)",
@@ -246,8 +248,8 @@ export default function App() {
           <a href="./" className="flex min-w-0 flex-1 items-center gap-2.5">
             <img src={`${import.meta.env.BASE_URL}assets/logo.png`} alt="" width={30} height={36} className="brand-logo h-9 w-auto" />
             <span className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate text-[15px] font-semibold tracking-[-0.01em]">Nosso Projeto 3D</span>
-              <span className="truncate text-[12.5px] text-ink-3">{t("Calculadora de impressão 3D")}</span>
+              <span className="truncate text-[16px] font-bold">Nosso Projeto 3D</span>
+              <span className="truncate text-[13px] text-ink-2">{t("Calculadora de impressão 3D")}</span>
             </span>
           </a>
           {install.canInstall && desktop && (
@@ -293,34 +295,39 @@ export default function App() {
       </AnimatePresence>
 
       <main className="relative mx-auto max-w-[1180px] px-4 pb-10 sm:px-6 lg:pb-4" style={{ zIndex: 2 }}>
-        <div id="calculadora" className="grid grid-cols-1 gap-4 pt-7 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-6 lg:pt-4">
+        <div id="calculadora" className="grid grid-cols-1 gap-7 pt-2 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-10 lg:pt-4">
+          {/* ===================== ETIQUETA =====================
+              No celular vem primeiro. No computador, coluna fixa com a altura
+              da tela: a etiqueta fica sempre visível e só o formulário rola. */}
+          <aside className="min-w-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px] lg:sticky lg:top-[72px] lg:order-2 lg:flex lg:h-[calc(100dvh-88px)] lg:flex-col lg:gap-3 lg:self-start">
+            <ResultPanel calc={calc} share={share} onJumpTo={jumpTo} onOpenSettings={() => setSettingsOpen(true, "loja")} onExample={onExample} />
+            {desktop && <Parceiro />}
+          </aside>
+
           {/* ===================== FORMULÁRIO (a coluna que rola) ===================== */}
-          <div className="flex min-w-0 flex-col gap-4">
-            {/* abertura */}
-            <div id="abertura" className="flex flex-col gap-5 pb-2 lg:pt-6">
-              <div className="max-w-[34ch]">
-                <h1 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[44px]">
-                  {t("Quanto cobrar pela sua peça 3D")}<span className="text-accent">?</span>
-                </h1>
-                <button type="button" onClick={onExample}
-                  className="group mt-3 inline-flex min-h-[40px] items-center gap-2 text-[15px] font-medium text-ink-2 hover:text-ink">
-                  <span className="flex size-7 items-center justify-center rounded-full bg-surface-2 transition-transform group-hover:scale-105" style={{ boxShadow: "inset 0 0 0 1px var(--line-strong)" }}>
-                    <Play size={12} weight="fill" className="text-accent-text" aria-hidden="true" />
-                  </span>
-                  {t("Ver um exemplo preenchido")}
-                </button>
+          <div className="flex min-w-0 flex-col gap-8">
+            <div id="abertura" className="flex flex-col gap-5">
+              {/* no celular a etiqueta já abre a tela: o título fica para o leitor de tela e o Google */}
+              <div className="max-lg:sr-only">
+                <h1 className="text-[40px] font-bold leading-[1.05] tracking-[-0.02em]">{t("Bote o preço certo na sua peça")}</h1>
+                {desktop && (
+                  <button type="button" onClick={onExample} className="link-acao mt-1">
+                    <Play size={13} weight="fill" aria-hidden="true" />{t("Ver um exemplo preenchido")}
+                  </button>
+                )}
               </div>
-              {/* no celular o modo fica aqui; no computador, no alto da coluna fixa */}
-              {!desktop && <ModeSwitch mode={state.mode} onChange={calc.setMode} />}
+              <ArquivoFatiado calc={calc} />
+              <ModeSwitch mode={state.mode} onChange={calc.setMode} />
             </div>
 
-            <Section id="secao-impressora" icon={<Printer size={19} />} title={t("Impressora e energia")}>
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-4">
+            <Section id="secao-impressora" title={t("Impressora e energia")}>
               <PrinterPicker value={str("printerSelect")} customPower={str("customPrinterPower")} onChange={(id) => set("printerSelect", id)} />
               <AnimatePresence initial={false}>
                 {str("printerSelect") === CUSTOM_PRINTER_ID && (
                   <m.div key="custom" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
                     exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
-                    <div className="grid grid-cols-2 gap-3 rounded-2xl bg-surface-2 p-3" style={{ boxShadow: "inset 0 0 0 1px var(--line)" }}>
+                    <div className="cartao grid grid-cols-2 gap-3">
                       <InputField id="customPrinterPower" label={t("Potência")} suffix="W" kind="numeric" placeholder="350"
                         value={str("customPrinterPower")} onChange={(x) => set("customPrinterPower", x)} error={err("customPrinterPower")} />
                       <InputField id="customPrinterPrice" label={<>{t("Quanto custou")} <span className="optional">{t("opcional")}</span></>} prefix={simboloMoeda()} placeholder="3.000"
@@ -335,7 +342,7 @@ export default function App() {
                 hint={moedaAtiva() === "BRL" ? t("Está na sua conta de luz. Média no Brasil: R$ 0,85.") : t("Está na sua conta de luz.")} />
             </Section>
 
-            <Section id="secao-filamento" icon={<Cylinder size={19} />} title={t("Filamento")}>
+            <Section id="secao-filamento" title={t("Filamento")}>
               <MaterialPicker value={str("materialSelect")} onChange={(id) => set("materialSelect", id)} error={err("materialSelect")} />
               {str("materialSelect") === "outro" && (
                 <InputField id="customMaterialName" kind="text" label={t("Nome do material")} placeholder={t("Ex: PA-CF, PC Blend, PP")}
@@ -346,38 +353,46 @@ export default function App() {
                 hint={moedaAtiva() === "BRL" ? t("Vem com a média do mercado. Ajuste pro que você pagou.") : t("Quanto você pagou no rolo de 1 kg.")} />
             </Section>
 
-            <Section id="secao-peca" icon={<Timer size={19} />} title={t("A peça")}>
+            </div>
+
+            <Section id="secao-peca" title={t("A peça")}>
               <InputField id="jobName" kind="text" label={<>{t("Nome da peça")} <span className="optional">{t("opcional")}</span></>} placeholder={t("Ex: Suporte de celular")}
                 value={str("jobName")} onChange={(x) => set("jobName", x)} />
-              <PlateQty value={str("plateQty")} onChange={(x) => set("plateQty", x)} />
-              <div className="flex flex-col gap-2" data-field="printHours">
-                <span className="label">{plate ? t("Tempo da mesa inteira") : t("Tempo de impressão")} <span className="optional">{t("está no fatiador")}</span></span>
-                <div className="grid grid-cols-2 gap-3">
-                  <InputField id="printHours" ariaLabel={t("Horas de impressão")} kind="numeric" suffix="h" placeholder="2"
-                    value={str("printHours")} onChange={(x) => set("printHours", x)} error={err("printHours") ?? (state.errors.includes("printTime") ? " " : null)} />
-                  <InputField id="printMinutes" ariaLabel={t("Minutos de impressão")} kind="numeric" suffix="min" placeholder="30"
-                    value={str("printMinutes")} onChange={(x) => set("printMinutes", x)} error={err("printMinutes") ?? (state.errors.includes("printTime") ? " " : null)} />
+              <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4 sm:grid-cols-[1.5fr_1fr_1fr]">
+                <div className="col-span-2 flex flex-col gap-2 sm:col-span-1" data-field="printHours">
+                  <span className="label">{plate ? t("Tempo da mesa inteira") : t("Tempo de impressão")}</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <InputField id="printHours" ariaLabel={t("Horas de impressão")} kind="numeric" suffix="h" placeholder="2"
+                      value={str("printHours")} onChange={(x) => set("printHours", x)} error={err("printHours") ?? (state.errors.includes("printTime") ? " " : null)} />
+                    <InputField id="printMinutes" ariaLabel={t("Minutos de impressão")} kind="numeric" suffix="min" placeholder="30"
+                      value={str("printMinutes")} onChange={(x) => set("printMinutes", x)} error={err("printMinutes") ?? (state.errors.includes("printTime") ? " " : null)} />
+                  </div>
+                  {err("printTime") && <p className="error-text" role="alert">{err("printTime")}</p>}
                 </div>
-                {err("printTime") && <p className="error-text" role="alert">{err("printTime")}</p>}
+                <InputField id="printGrams" label={extras.length ? t("Peso da cor principal") : plate ? t("Peso da mesa inteira") : t("Peso do filamento")} suffix="g" placeholder="45"
+                  value={str("printGrams")} onChange={(x) => set("printGrams", x)} error={err("printGrams")} />
+                <PlateQty value={str("plateQty")} onChange={(x) => set("plateQty", x)} />
               </div>
-              <InputField id="printGrams" label={plate ? t("Peso da mesa inteira") : t("Peso do filamento usado")} suffix="g" placeholder="45"
-                value={str("printGrams")} onChange={(x) => set("printGrams", x)} error={err("printGrams")}
-                hint={plate && perPiece ? t("Também está no fatiador. Por peça: {porPeca}.", { porPeca: perPiece }) : t("Também está no fatiador.")} />
+              <p className="hint -mt-1">
+                {plate ? `${t("Tempo e peso da mesa inteira; o preço sai por peça.")}${perPiece ? ` ${t("Por peça: {porPeca}.", { porPeca: perPiece })}` : ""}`
+                  : t("Tempo e peso estão no fatiador. Várias iguais na mesa? Aumente as peças.")}
+              </p>
+              <Cores calc={calc} />
             </Section>
 
             <AnimatePresence initial={false}>
               {isPro && (
                 <m.div key="pro" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                   exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
-                  <Section id="secao-pro" icon={<Briefcase size={19} />} title={t("Custos do negócio")} tone="pro">
-                    <p className="hint -mt-2">{t("Ligue só o que faz parte do seu custo. O que estiver desligado não entra na conta.")}</p>
+                  <Section id="secao-pro" title={t("Custos do negócio")}>
+                    <p className="hint -mt-3">{t("Ligue só o que faz parte do seu custo. O que estiver desligado não entra na conta.")}</p>
                     <ProCosts calc={calc} onOpenSettings={() => setSettingsOpen(true)} />
                   </Section>
                 </m.div>
               )}
             </AnimatePresence>
 
-            <Section id="secao-lucro" icon={<TrendUp size={19} />} title={t("Seu lucro")}>
+            <Section id="secao-lucro" title={t("Seu lucro")}>
               <div className="flex flex-col gap-2" data-field="marginPct">
                 <span className="label">{t("Margem de lucro")}</span>
                 <div className="flex flex-wrap gap-2">
@@ -397,7 +412,7 @@ export default function App() {
                 ? <p className="error-text -mt-2" role="alert">{err("margin")}</p>
                 : <p className="hint -mt-2">{t("Use a % ou o valor fixo. Ao preencher um, o outro fica bloqueado.")}</p>}
 
-              <label className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl bg-surface-2 px-4" style={{ boxShadow: "inset 0 0 0 1px var(--line)" }}>
+              <label className="cartao flex min-h-[56px] cursor-pointer items-center gap-3 !py-2">
                 <span className="flex-1">
                   <span className="block text-[15px] font-medium">{v.roundToggle ? t("Arredondar para ,99 acima") : t("Sem arredondamento")}</span>
                   <span className="block text-[13px] text-ink-3">{t("Ex.: {de} vira {para}", { de: brl(45.24), para: brl(45.99) })}</span>
@@ -410,24 +425,13 @@ export default function App() {
             <ClientSection calc={calc} />
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
-              <button id="calcBtn" type="button" className="btn btn-primary" onClick={onCalculate}>
-                {t("Calcular preço")}
-                <span className="btn-icon-orb"><ArrowRight size={17} weight="bold" aria-hidden="true" /></span>
-              </button>
+              <button id="calcBtn" type="button" className="btn btn-primary" onClick={onCalculate}>{t("Calcular preço")}</button>
               <button type="button" className="btn btn-secondary" onClick={onClear}>{t("Novo orçamento")}</button>
             </div>
+            {!desktop && <Parceiro />}
+            <p className="hint text-center">{t("Tudo fica salvo só no seu aparelho. Nada é enviado pra lugar nenhum.")}</p>
             {desktop && footer}
           </div>
-
-          {/* ===================== ORÇAMENTO =====================
-              No computador, coluna fixa com a altura da tela: modo + orçamento
-              sempre visíveis; só o formulário ao lado rola. */}
-          <aside className="min-w-0 lg:sticky lg:top-[76px] lg:flex lg:h-[calc(100dvh-92px)] lg:flex-col lg:justify-center lg:gap-3 lg:self-start">
-            {desktop && <ModeSwitch mode={state.mode} onChange={calc.setMode} compact />}
-            <ResultPanel calc={calc} onJumpTo={jumpTo} onOpenSettings={() => setSettingsOpen(true, "loja")} />
-            <Parceiro />
-            <p className="hint rp-hide2 mt-3 px-2 text-center lg:mt-0 lg:text-[12.5px]">{t("Tudo fica salvo só no seu aparelho. Nada é enviado pra lugar nenhum.")}</p>
-          </aside>
         </div>
 
         {/* no celular o rodapé fica no fim da página; no computador, no fim da
@@ -435,7 +439,7 @@ export default function App() {
         {!desktop && footer}
       </main>
 
-      <PriceDock calc={calc} onCalculate={onCalculate} />
+      {!desktop && <PriceDock calc={calc} share={share} onCalculate={onCalculate} onJumpTo={jumpTo} />}
 
       <HistorySheet calc={calc} open={historyOpen} onOpenChange={setHistoryOpen}
         onOpened={() => document.getElementById("calculadora")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })} />
@@ -453,23 +457,18 @@ export default function App() {
 // ---------------------------------------------------------
 // BÁSICO / PROFISSIONAL
 // ---------------------------------------------------------
-function ModeSwitch({ mode, onChange, compact }: { mode: "basico" | "profissional"; onChange: (m: "basico" | "profissional") => void; compact?: boolean }) {
-  const isPro = mode === "profissional";
+function ModeSwitch({ mode, onChange }: { mode: "basico" | "profissional"; onChange: (m: "basico" | "profissional") => void }) {
   return (
-    <div className="flex-none">
-      <div className="relative grid grid-cols-2 rounded-full bg-surface-2 p-1" style={{ boxShadow: "inset 0 0 0 1px var(--line)" }}
-        role="tablist" aria-label={t("Modo da calculadora")}>
-        <span aria-hidden="true" className="absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full bg-accent transition-transform duration-500 ease-[var(--ease-spring)]"
-          style={{ transform: isPro ? "translateX(100%)" : "translateX(0)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.28)" }} />
+    <div>
+      <div className="versoes" role="tablist" aria-label={t("Modo da calculadora")}>
         {(["basico", "profissional"] as const).map((m) => (
-          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => onChange(m)}
-            className={`relative rounded-full text-[15px] font-semibold transition-colors duration-300 ${compact ? "min-h-[42px]" : "min-h-[46px]"} ${mode === m ? "text-accent-ink" : "text-ink-2 hover:text-ink"}`}>
+          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => onChange(m)}>
             {m === "basico" ? t("Básico") : t("Profissional")}
           </button>
         ))}
       </div>
-      <p className={`hint px-2 ${compact ? "rp-hide2 mt-1.5 text-[12.5px]" : "mt-2"}`}>
-        {isPro
+      <p className="hint mt-2">
+        {mode === "profissional"
           ? t("Tudo do Básico + desgaste, mão de obra, embalagem, taxas de marketplace e impostos.")
           : t("Material, energia e lucro: o essencial pra precificar.")}
       </p>
@@ -485,22 +484,15 @@ function PlateQty({ value, onChange }: { value: string; onChange: (v: string) =>
   const n = parseInt(value, 10) || 0;
   const qty = n > 1 ? n : 1;
   return (
-    <div className="flex min-h-[56px] items-center gap-3 rounded-2xl bg-surface-2 py-1.5 pl-4 pr-1.5" style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} data-field="plateQty">
-      <span className="min-w-0 flex-1">
-        <label htmlFor="plateQty" className="block text-[15px] font-medium">{t("Peças na mesa")}</label>
-        <span className="block text-[13px] text-ink-3">{qty > 1 ? t("Preço sai por peça") : t("Várias iguais de uma vez?")}</span>
-      </span>
-      <div className="flex shrink-0 items-center rounded-full bg-surface" style={{ boxShadow: "inset 0 0 0 1px var(--line-strong)" }}>
-        <button type="button" className="icon-btn" aria-label={t("Uma peça a menos")} disabled={qty <= 1}
-          onClick={() => onChange(String(qty - 1))}>
+    <div className="flex min-w-0 flex-col gap-2" data-field="plateQty">
+      <label htmlFor="plateQty" className="label">{t("Peças na mesa")}</label>
+      <div className="field-box !gap-0 !px-1">
+        <button type="button" className="icon-btn w-10 shrink-0" aria-label={t("Uma peça a menos")} disabled={qty <= 1} onClick={() => onChange(String(qty - 1))}>
           <Minus size={16} weight="bold" />
         </button>
-        <input id="plateQty" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next"
-          className="num w-11 bg-transparent text-center text-[16px] font-semibold text-ink outline-none"
-          value={value} onChange={(e) => onChange(e.target.value)}
-          onBlur={() => { if (!(n >= 1)) onChange("1"); }} />
-        <button type="button" className="icon-btn" aria-label={t("Uma peça a mais")} disabled={qty >= PLATE_QTY_MAX}
-          onClick={() => onChange(String(qty + 1))}>
+        <input id="plateQty" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next" className="num text-center"
+          value={value} onChange={(e) => onChange(e.target.value)} onBlur={() => { if (!(n >= 1)) onChange("1"); }} />
+        <button type="button" className="icon-btn w-10 shrink-0" aria-label={t("Uma peça a mais")} disabled={qty >= PLATE_QTY_MAX} onClick={() => onChange(String(qty + 1))}>
           <Plus size={16} weight="bold" />
         </button>
       </div>
@@ -566,12 +558,8 @@ function ClientSection({ calc }: { calc: ReturnType<typeof useCalculator> }) {
       <div className="bezel-core">
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="secao-cliente-campos"
           className="flex min-h-[64px] w-full items-center gap-3 px-4 text-left sm:px-6">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-2"
-            style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} aria-hidden="true">
-            <UserCircle size={19} />
-          </span>
           <span className="flex-1">
-            <span id="secao-cliente-title" className="block text-[17px] font-semibold tracking-[-0.01em]">{t("Dados para o cliente")}</span>
+            <span id="secao-cliente-title" className="block text-[17px] font-bold">{t("Dados para o cliente")}</span>
             <span className="block text-[13px] text-ink-3">{t("Opcional. Só no orçamento do cliente.")}</span>
           </span>
           <CaretDown size={18} className={`shrink-0 text-ink-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -637,46 +625,46 @@ function ClientSection({ calc }: { calc: ReturnType<typeof useCalculator> }) {
 }
 
 // ---------------------------------------------------------
-// BARRA FIXA DO CELULAR: preço ao vivo ou o que falta
-// Some quando o orçamento já está na tela ou quando o teclado está aberto.
+// BARRA FIXA DO CELULAR: as ações do orçamento, com o preço junto quando a
+// etiqueta sai da tela. Sem preço ainda, mostra o que falta e o "Calcular".
+// Some quando o teclado está aberto.
 // ---------------------------------------------------------
-function PriceDock({ calc, onCalculate }: { calc: ReturnType<typeof useCalculator>; onCalculate: () => void }) {
-  const { result, progress } = calc;
+function PriceDock({ calc, share, onCalculate, onJumpTo }: {
+  calc: ReturnType<typeof useCalculator>; share: Compartilhar; onCalculate: () => void; onJumpTo: (id: string) => void;
+}) {
+  const { result, progress, pendingPro } = calc;
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
-  const [panelVisible, setPanelVisible] = useState(false);
+  const [panelVisible, setPanelVisible] = useState(true);
   const [typing, setTyping] = useState(false);
   const missing = progress.filter((p) => !p.done);
-  // Na primeira tela a barra não aparece (cobriria o primeiro campo, a
-  // impressora): ela entra quando a abertura sai da tela.
-  const [heroVisible, setHeroVisible] = useState(true);
-  useEffect(() => {
-    const hero = document.getElementById("abertura");
-    if (!hero || !("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(([e]) => setHeroVisible(e.isIntersecting), { rootMargin: "-60px 0px 0px 0px" });
-    io.observe(hero);
-    return () => io.disconnect();
-  }, []);
-  const hidden = panelVisible || typing || heroVisible;
+  // sem preço, com a etiqueta na tela, a barra só cobriria os primeiros campos
+  const hidden = typing || (!result && panelVisible);
 
   useEffect(() => {
     const panel = document.getElementById("orcamento");
     if (!panel || !("IntersectionObserver" in window)) return;
-    // o orçamento pode ser mais alto que a tela: conta como "na tela" quando ocupa 30% dela
-    const io = new IntersectionObserver(([e]) => setPanelVisible(e.isIntersecting && e.intersectionRect.height > window.innerHeight * 0.3),
-      { threshold: [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1] });
+    // "na tela" enquanto o preço aparece abaixo do cabeçalho
+    const io = new IntersectionObserver(([e]) => setPanelVisible(e.isIntersecting), { rootMargin: "-150px 0px 0px 0px" });
     io.observe(panel);
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!window.matchMedia("(pointer: coarse)").matches) return;
-    const isField = (el: Element | null) => !!el && el.matches("input:not([type=checkbox]):not([type=search]), select, textarea") && !!el.closest("main");
-    const onIn = (e: FocusEvent) => { if (isField(e.target as Element)) setTyping(true); };
-    const onOut = () => setTimeout(() => setTyping(isField(document.activeElement)), 60);
-    document.addEventListener("focusin", onIn);
-    document.addEventListener("focusout", onOut);
-    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
+    // teclado aberto = a área visível encolheu bem mais do que a barra do navegador encolhe.
+    // Olhar só o foco não serve: no Android o "voltar" fecha o teclado e o campo continua em foco.
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let width = 0, tallest = 0;
+    const measure = () => {
+      if (vv.width * vv.scale !== width) { width = vv.width * vv.scale; tallest = 0; } // girou a tela
+      const height = vv.height * vv.scale;
+      tallest = Math.max(tallest, height);
+      setTyping(tallest - height > 150);
+    };
+    measure();
+    vv.addEventListener("resize", measure);
+    return () => vv.removeEventListener("resize", measure);
   }, []);
 
   // o aviso de cookies (medicao.js, compartilhado entre os projetos) também
@@ -702,31 +690,41 @@ function PriceDock({ calc, onCalculate }: { calc: ReturnType<typeof useCalculato
       document.documentElement.style.setProperty("--dock-h", visible && !hidden ? `${el!.offsetHeight}px` : "0px");
     };
     sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
+    // a altura muda quando o preço ou o aviso entram na barra
+    const ro = new ResizeObserver(sync);
+    if (el) ro.observe(el);
+    return () => { ro.disconnect(); document.documentElement.style.setProperty("--dock-h", "0px"); };
   }, [hidden]);
 
   return (
-    <m.div ref={ref} data-dock className="fixed inset-x-0 bottom-0 lg:hidden"
-      style={{ zIndex: "var(--z-dock)", paddingBottom: cookieOffset ? `${cookieOffset + 8}px` : "max(10px, var(--safe-b))" }}
+    <m.div ref={ref} data-dock className="barra-fixa fixed inset-x-0 bottom-0"
+      style={{ zIndex: "var(--z-dock)", paddingBottom: cookieOffset ? `${cookieOffset + 8}px` : "max(12px, var(--safe-b))" }}
       initial={false} animate={{ y: hidden ? "110%" : "0%" }} transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 36 }}
-      aria-hidden={hidden || undefined}>
-      <div className="mx-3 flex items-center gap-3 rounded-[22px] border border-line bg-surface/[0.97] py-2 pl-4 pr-2 shadow-[0_18px_40px_-16px_rgb(var(--shadow-tint)/0.7)] backdrop-blur-xl">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[12.5px] text-ink-3">
-            {result ? (result.quantity > 1 ? `${result.hasCustomName ? result.jobName : t("Preço")} · ${t("por peça")}` : result.hasCustomName ? result.jobName : t("Preço sugerido")) : missing.length ? t("Faltam {n} de {total}", { n: missing.length, total: progress.length }) : t("Tudo preenchido")}
-          </p>
-          <p className={`truncate ${result ? "num text-[21px] font-semibold tracking-[-0.03em]" : "text-[14.5px] font-medium"}`}>
-            {result ? brl(result.finalPrice) : missing.length ? missing.slice(0, 2).map((m) => m.label).join(", ") + (missing.length > 2 ? "…" : "") : t("Pronto pra calcular")}
-          </p>
-        </div>
-        <button type="button" tabIndex={hidden ? -1 : 0} className="btn btn-primary min-h-[46px] px-5 text-[15px]"
-          onClick={() => {
-            if (result) document.getElementById("orcamento")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-            else onCalculate();
-          }}>
-          {result ? t("Ver orçamento") : t("Calcular")}
-        </button>
+      aria-hidden={hidden || undefined} inert={hidden}>
+      <div className="mx-auto flex max-w-[640px] flex-col gap-2 px-4 pt-3">
+        {result ? (
+          <>
+            {!share.ready ? <FaltaPreencher pendingPro={pendingPro} onJumpTo={onJumpTo} /> : null}
+            {!panelVisible && (
+              <button type="button" className="flex items-baseline justify-between gap-3 text-left" aria-label={t("Ver orçamento")}
+                onClick={() => document.getElementById("orcamento")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })}>
+                <span className="min-w-0 truncate text-[14px] text-ink-2">
+                  {[result.hasCustomName ? result.jobName : t("Preço"), result.quantity > 1 ? t("por peça") : ""].filter(Boolean).join(" · ")}
+                </span>
+                <span className="num text-[24px] font-extrabold leading-none text-accent-text">{brl(result.finalPrice)}</span>
+              </button>
+            )}
+            <Acoes calc={calc} share={share} />
+          </>
+        ) : (
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] text-ink-2">{missing.length ? t("Faltam {n} de {total}", { n: missing.length, total: progress.length }) : t("Tudo preenchido")}</p>
+              <p className="truncate text-[15px] font-semibold">{missing.length ? missing.slice(0, 2).map((m) => m.label).join(", ") + (missing.length > 2 ? "…" : "") : t("Pronto pra calcular")}</p>
+            </div>
+            <button type="button" className="btn btn-primary min-h-[48px] px-5" onClick={onCalculate}>{t("Calcular")}</button>
+          </div>
+        )}
       </div>
     </m.div>
   );

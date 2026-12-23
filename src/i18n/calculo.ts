@@ -129,4 +129,10 @@ export const calculo: Traducoes = {
   "350W · CoreXY compacta": ["350W · CoreXY compacta", "350W · CoreXY compacta", "350W · Compact CoreXY"],
   "350W · Câmara aquecida": ["350W · Câmara aquecida", "350W · Cámara calefactada", "350W · Heated chamber"],
   "300W · Entrada, estilo Prusa": ["300W · Entrada de gama, estilo Prusa", "300W · Gama de entrada, estilo Prusa", "300W · Entry level, Prusa style"],
+  // várias cores e arredondamento
+  "Cores": ["Cores", "Colores", "Colors"],
+  "{n} cores": ["{n} cores", "{n} colores", "{n} colors"],
+  "{peso} g de purga": ["{peso} g de purga", "{peso} g de purga", "{peso} g of purge"],
+  "Arredondamento": ["Arredondamento", "Redondeo", "Rounding"],
+  "Peso das cores": ["Peso das cores", "Peso de los colores", "Color weights"],
 };

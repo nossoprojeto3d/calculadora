@@ -17,7 +17,7 @@ export function QuickToast({ toast }: { toast: Toast }) {
   }, [toast]);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 flex justify-center px-4"
+    <div className="pointer-events-none fixed inset-x-0 flex justify-center px-4 lg:right-[420px]"
       style={{ bottom: "calc(var(--dock-h) + 16px + var(--safe-b))", zIndex: "var(--z-toast)" }} role="status" aria-live="polite">
       <AnimatePresence>
         {visible && (

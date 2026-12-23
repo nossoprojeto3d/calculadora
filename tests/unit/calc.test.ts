@@ -74,10 +74,10 @@ describe("motor de cálculo", () => {
       expect(r.profit).toBe(v3.result.profit);
       expect(r.proCosts.map((c) => ({ id: c.id, rawValue: c.rawValue, value: c.value, adType: c.adType })))
         .toEqual(v3.result.proCosts.map((c: any) => ({ ...c, adType: c.adType ?? undefined })));
-      // única diferença da V3 (15/12/2026): o lucro leva o % sobre o custo ao lado do valor
+      // diferenças da V3: o lucro leva o % sobre o custo (15/12/2026) e o arredondamento ganhou linha (23/12/2026)
       const lucroV3 = encodeURIComponent(`📈 Lucro: ${brl(r.profit)}\n`);
       expect(v3.href).toContain(lucroV3);
-      expect(href).toBe(v3.href.replace(lucroV3, encodeURIComponent(`📈 Lucro: ${lucroComPct(r)}\n`)));
+      expect(href).toBe(v3.href.replace(lucroV3, encodeURIComponent(`📈 Lucro: ${lucroComPct(r)}\n${r.roundingDiff >= 0.005 ? `🔼 Arredondamento: ${brl(r.roundingDiff)}\n` : ""}`)));
     }
   });
 });

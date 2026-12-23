@@ -55,7 +55,7 @@ test("1. abre sem erros, sem violação de CSP e sem rolagem horizontal", async 
   const csp: string[] = [];
   page.on("console", (m) => { if (/Content.Security.Policy|CSP/i.test(m.text())) csp.push(m.text()); });
   await page.goto("./");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Quanto cobrar");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bote o preço certo");
   expect(csp).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
@@ -447,4 +447,33 @@ test("16. idiomas e moeda: cabeçalho no computador, engrenagem no celular; pt-B
     await page.reload();
     await expect(page.getByRole("button", { name: /^Moeda: Euro/ })).toBeVisible();
   }
+});
+
+test("arquivo do fatiador preenche tempo, peso e cores, e a purga digitada entra na conta", async ({ page }) => {
+  await page.goto("./");
+  await fillBasic(page);
+  await page.locator("#roundToggle").click();
+  await page.getByLabel("Arquivo do fatiador").setInputFiles("tests/unit/fatiado.gcode.3mf");
+  await page.getByRole("button", { name: /^Mesa 1/ }).click();
+  await expect(page.locator("#printMinutes")).toHaveValue("26"); // 1516 s
+  await expect(page.locator("#printGrams")).toHaveValue("10,87");
+  await expect(page.locator("#extraG0")).toHaveValue("0,63");
+  const energy = (350 / 1000) * (26 / 60) * 0.92;
+  expect(await price(page)).toBeCloseTo((((10.87 + 0.63) / 1000) * 119.9 + energy) * 2.5, 8);
+  // cor 2 com outro preço e 5 g de purga ao preço médio das duas
+  await page.fill("#extraKg0", "200");
+  await page.fill("#purgeGrams", "5");
+  const colors = (10.87 / 1000) * 119.9 + (0.63 / 1000) * 200;
+  expect(await price(page)).toBeCloseTo((colors * (1 + 5 / 11.5) + energy) * 2.5, 8);
+  await page.getByRole("button", { name: "Remover cor 2" }).click();
+  expect(await price(page)).toBeCloseTo(((10.87 / 1000) * 119.9 + energy) * 2.5, 8);
+});
+
+test("arquivo que não serve avisa e não mexe no que já estava preenchido", async ({ page }) => {
+  await page.goto("./");
+  await fillBasic(page);
+  const before = await price(page);
+  await page.getByLabel("Arquivo do fatiador").setInputFiles({ name: "foto.3mf", mimeType: "", buffer: Buffer.from("nada") });
+  await expect(page.locator(".arquivo [role=alert]")).toContainText("Não achei tempo e peso");
+  expect(await price(page)).toBe(before);
 });

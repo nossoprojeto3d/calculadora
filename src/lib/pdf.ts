@@ -5,7 +5,7 @@
    Dois PDFs com o mesmo estilo: o completo (igual à V3) e o do cliente.
    ========================================================= */
 
-import { brl, buildStoreSignatureLine, lucroComPct, formatDuration, formatGrams, piecesLabel, type CalcResult, type StoreSettings } from "./calc";
+import { brl, buildStoreSignatureLine, colorsLabel, hasRounding, lucroComPct, formatDuration, formatGrams, piecesLabel, type CalcResult, type StoreSettings } from "./calc";
 import { formatDate, type ClientDetails } from "./cliente";
 import { t, localeDatas } from "./i18n";
 import { DEFAULT_JOB_NAME } from "./data";
@@ -198,6 +198,7 @@ export async function exportPdf(r: CalcResult, settings: StoreSettings) {
   pdf.section(t("Impressora e material"));
   pdf.row(t("Impressora"), r.printerName);
   pdf.row(t("Material"), r.materialName);
+  if (colorsLabel(r)) pdf.row(t("Cores"), colorsLabel(r));
   pdf.gap(4);
 
   const plate = r.quantity > 1;
@@ -213,7 +214,7 @@ export async function exportPdf(r: CalcResult, settings: StoreSettings) {
   }
   pdf.gap(4);
 
-  pdf.section(plate ? t("Breakdown de custos por peça") : t("Breakdown de custos"));
+  pdf.section(plate ? t("Detalhamento de custos por peça") : t("Detalhamento de custos"));
   pdf.row(t("Filamento"), brl(r.filamentCost));
   pdf.row(t("Energia"), brl(r.energyCost));
   if (r.proMode) {
@@ -225,6 +226,7 @@ export async function exportPdf(r: CalcResult, settings: StoreSettings) {
   }
   pdf.row(t("Custo total"), brl(r.totalCost));
   pdf.row(t("Lucro"), lucroComPct(r));
+  if (hasRounding(r)) pdf.row(t("Arredondamento"), brl(r.roundingDiff));
   pdf.gap(4);
 
   if (plate) pdf.priceCard(t("Preço por peça sugerido"), r.finalPrice, { label: t("Total ({pecas})", { pecas: piecesLabel(r.quantity) }), value: r.plateTotal });

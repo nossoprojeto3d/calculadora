@@ -73,6 +73,8 @@ export function emptyValues(): FormValues {
     printerSelect: PRINTERS[0].id, kwhPrice: "",
     materialSelect: "", pricePerKg: "", customMaterialName: "",
     jobName: "", plateQty: "1", printHours: "", printMinutes: "", printGrams: "",
+    // outras cores além da principal (JSON de ExtraFilament[]) e material perdido na troca de cor
+    extraFilaments: "", purgeGrams: "",
     marginPct: "", marginFixed: "", roundToggle: true,
     proMeliAdType: "premium",
     proShopeeCustomPct: "", proShopeeCustomFixed: "",
@@ -133,6 +135,42 @@ export const PLATE_QTY_MAX = 999;
 export function getPlateQty(v: FormValues) {
   const n = parseInt(str(v, "plateQty"), 10);
   return n > 1 ? Math.min(n, PLATE_QTY_MAX) : 1;
+}
+
+// ---------------------------------------------------------
+// VÁRIAS CORES: a principal fica em printGrams/pricePerKg; as outras, aqui.
+// ---------------------------------------------------------
+/** g = gramas; kg = preço por kg (vazio = o mesmo da cor principal); cor = #RRGGBB ou vazio */
+export interface ExtraFilament { g: string; kg: string; cor: string }
+export const EXTRA_FILAMENTS_MAX = 15;
+
+export function getExtraFilaments(v: FormValues): ExtraFilament[] {
+  try {
+    const list: unknown = JSON.parse(str(v, "extraFilaments") || "[]");
+    if (!Array.isArray(list)) return [];
+    return list.slice(0, EXTRA_FILAMENTS_MAX).map((x) => ({ g: String(x?.g ?? ""), kg: String(x?.kg ?? ""), cor: String(x?.cor ?? "") }));
+  } catch { return []; }
+}
+
+/**
+ * Peso da impressão inteira e custo do filamento por peça, somando todas as
+ * cores. A purga mistura as cores, então custa a média delas.
+ */
+function computeFilament(v: FormValues, qty: number) {
+  const main = parseFloat(str(v, "pricePerKg")) || 0;
+  const colors = [
+    { g: parseFloat(str(v, "printGrams")) || 0, kg: main },
+    ...getExtraFilaments(v).map((x) => ({ g: parseFloat(x.g) || 0, kg: parseFloat(x.kg) || main })),
+  ];
+  const used = colors.reduce((s, c) => s + c.g, 0);
+  const cost = colors.reduce((s, c) => s + (c.g / qty / 1000) * c.kg, 0);
+  const purgeGrams = parseFloat(str(v, "purgeGrams")) || 0;
+  return {
+    grams: used + purgeGrams,
+    cost: used > 0 ? cost + cost * (purgeGrams / used) : cost,
+    colors: colors.length,
+    purgeGrams,
+  };
 }
 
 // ---------------------------------------------------------
@@ -217,11 +255,9 @@ export function computeMarketplaceFeeBase(v: FormValues, mode: Mode, settings: S
   const hours = parseInt(str(v, "printHours"), 10) || 0;
   const minutes = parseInt(str(v, "printMinutes"), 10) || 0;
   const totalHours = (hours + minutes / 60) / qty;
-  const grams = (parseFloat(str(v, "printGrams")) || 0) / qty;
-  const pricePerKg = parseFloat(str(v, "pricePerKg")) || 0;
   const kwhPrice = parseFloat(str(v, "kwhPrice")) || 0;
 
-  const filamentCost = (grams / 1000) * pricePerKg;
+  const filamentCost = computeFilament(v, qty).cost;
   const energyCost = ((printer.power / 1000) * totalHours) * kwhPrice;
   const baseCost = filamentCost + energyCost;
 
@@ -349,6 +385,7 @@ export function validateAll(v: FormValues, mode: Mode): Validation {
     { id: "printHours", test: printHoursTest },
     { id: "printMinutes", test: printMinutesTest },
     { id: "printGrams", test: (x) => x !== "" && Number(x) > 0 },
+    { id: "extraFilaments", test: () => getExtraFilaments(v).every((x) => Number(x.g) > 0) },
     { id: "pricePerKg", test: (x) => x !== "" && Number(x) > 0 },
     { id: "kwhPrice", test: (x) => x !== "" && Number(x) > 0 },
   ];
@@ -434,6 +471,8 @@ export interface CalcResult {
   printerName: string;
   materialName: string;
   hours: number; minutes: number; grams: number;
+  /** quantas cores e quanto do peso é purga digitada (a do arquivo fatiado já vem no peso das cores) */
+  colors: number; purgeGrams: number;
   filamentCost: number; energyCost: number; energyKwh: number; baseCost: number;
   proCosts: ProCostLine[]; proCostsTotal: number; totalCost: number;
   profit: number; calculatedPrice: number; finalPrice: number; roundingDiff: number;
@@ -457,14 +496,12 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
   const minutes = parseInt(str(v, "printMinutes"), 10) || 0;
   // tempo e peso da mesa inteira, divididos pelas peças (com 1 peça, iguais)
   const totalHours = (hours + (minutes / 60)) / qty;
-  const grams = parseFloat(str(v, "printGrams")) || 0;
+  // 1) filamento = (gramas / 1000) × preço por kg, somando as cores e a purga
+  const { grams, cost: filamentCost, colors, purgeGrams } = computeFilament(v, qty);
   const pieceGrams = grams / qty;
-  const pricePerKg = parseFloat(str(v, "pricePerKg")) || 0;
   const kwhPrice = parseFloat(str(v, "kwhPrice")) || 0;
   const shouldRound = bool(v, "roundToggle");
 
-  // 1) filamento = (gramas / 1000) × preço por kg
-  const filamentCost = (pieceGrams / 1000) * pricePerKg;
   // 2) energia (kWh) = (potência / 1000) × horas
   const energyKwh = (printer.power / 1000) * totalHours;
   // 3) custo de energia = kWh × valor do kWh
@@ -540,7 +577,7 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
     pieceGrams,
     printerName: printer.name,
     materialName,
-    hours, minutes, grams,
+    hours, minutes, grams, colors, purgeGrams,
     filamentCost, energyCost, energyKwh, baseCost,
     shouldRound, proMode,
     calculatedAt: now,
@@ -625,6 +662,13 @@ export function buildStoreSignatureLine(settings: StoreSettings) {
   return parts.length ? `🏪 ${parts.join(" · ")}` : "";
 }
 
+/** "3 cores · 4 g de purga", ou vazio com uma cor só. */
+export const colorsLabel = (r: Pick<CalcResult, "colors" | "purgeGrams">) => r.colors < 2 ? ""
+  : t("{n} cores", { n: r.colors }) + (r.purgeGrams > 0 ? ` · ${t("{peso} g de purga", { peso: formatGrams(r.purgeGrams) })}` : "");
+
+/** O arredondamento mudou o preço em pelo menos um centavo? */
+export const hasRounding = (r: Pick<CalcResult, "customPrice" | "roundingDiff">) => !r.customPrice && r.roundingDiff >= 0.005;
+
 /**
  * Mesmo texto da V3, linha por linha. Com várias peças na mesa, os custos
  * saem por peça e entram a quantidade e o total.
@@ -645,11 +689,16 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
       })
     : [];
 
+  // só aparecem quando existem: cores/purga e o que o arredondamento acrescentou
+  const colorLine = colorsLabel(r) ? [`🎨 ${t("Cores")}: ${colorsLabel(r)}`] : [];
+  const roundingLine = hasRounding(r) ? [`🔼 ${t("Arredondamento")}: ${brl(r.roundingDiff)}`] : [];
+
   const lines = plate ? [
     `🧾 *${t("Orçamento")} — ${t(r.jobName)}*`,
     ``,
     `🖨️ ${t("Impressora")}: ${r.printerName}`,
     `🧵 ${t("Material")}: ${t(r.materialName)}`,
+    ...colorLine,
     `🔢 ${t("Peças na mesa")}: ${r.quantity}`,
     `⏱️ ${t("Tempo da mesa")}: ${timeLabel} (${t("{tempo} por peça", { tempo: formatDuration(r.pieceMinutes) })})`,
     `⚖️ ${t("Peso da mesa")}: ${formatGrams(r.grams)} g (${t("{peso} g por peça", { peso: formatGrams(r.pieceGrams) })})`,
@@ -660,6 +709,7 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
     ...proLines,
     `📦 ${t("Custo total")}: ${brl(r.totalCost)}`,
     `📈 ${t("Lucro")}: ${lucroComPct(r)}`,
+    ...roundingLine,
     ``,
     `✅ *${t("Preço por peça")}: ${brl(r.finalPrice)}*`,
     `🧮 *${t("Total")} (${piecesLabel(r.quantity)}): ${brl(r.plateTotal)}*`,
@@ -668,6 +718,7 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
     ``,
     `🖨️ ${t("Impressora")}: ${r.printerName}`,
     `🧵 ${t("Material")}: ${t(r.materialName)}`,
+    ...colorLine,
     `⏱️ ${t("Tempo de impressão")}: ${timeLabel}`,
     ``,
     `*${t("Custos")}*`,
@@ -676,6 +727,7 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
     ...proLines,
     `📦 ${t("Custo total")}: ${brl(r.totalCost)}`,
     `📈 ${t("Lucro")}: ${lucroComPct(r)}`,
+    ...roundingLine,
     ``,
     `✅ *${t("Preço final")}: ${brl(r.finalPrice)}*`,
   ];
@@ -707,6 +759,7 @@ export function getProgressItems(v: FormValues, mode: Mode) {
     { id: "pricePerKg", label: t("Preço do filamento"), done: Number(str(v, "pricePerKg")) > 0 },
     { id: "printHours", label: t("Tempo"), done: timeOk },
     { id: "printGrams", label: t("Peso"), done: Number(str(v, "printGrams")) > 0 },
+    ...(getExtraFilaments(v).length ? [{ id: "extraFilaments", label: t("Peso das cores"), done: getExtraFilaments(v).every((x) => Number(x.g) > 0) }] : []),
     { id: "marginPct", label: t("Margem"), done: (pctVal !== "" && Number(pctVal) >= 0) || (fixedVal !== "" && Number(fixedVal) >= 0) },
     ...(mode === "profissional"
       ? PRO_COSTS.filter((c) => bool(v, proToggleId(c.id))).map((c) => ({

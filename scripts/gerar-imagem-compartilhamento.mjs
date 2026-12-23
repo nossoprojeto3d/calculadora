@@ -1,38 +1,32 @@
 // Gera a imagem que aparece ao compartilhar o link (WhatsApp, Instagram etc.):
-// 1200x630, no visual da calculadora (grafite + violeta, logo violeta).
+// 1200x630, no visual da calculadora (etiqueta de preço).
 // Uso: node scripts/gerar-imagem-compartilhamento.mjs
-import sharp from "sharp";
+import { readFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
 
-const W = 1200;
-const H = 630;
-const saida = new URL("../public/assets/compartilhar.jpg", import.meta.url).pathname;
+const raiz = new URL("../", import.meta.url).pathname;
+const b64 = (p) => readFileSync(raiz + p).toString("base64");
+const html = `<style>
+@font-face{font-family:G;src:url(data:font/woff2;base64,${b64("node_modules/@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2")});font-weight:400 900}
+*{margin:0;box-sizing:border-box}
+body{width:1200px;height:630px;background:#e9e6f5;color:#21134d;font-family:G;display:grid;grid-template-columns:1fr 440px;gap:56px;align-items:center;padding:0 72px}
+.marca{display:flex;align-items:center;gap:14px;font-size:28px;font-weight:700}
+.marca img{height:58px;filter:brightness(.55) saturate(1.8)}
+h1{font-size:80px;line-height:1;letter-spacing:-.025em;margin:34px 0 26px}
+p{font-size:29px;color:#4c4175}
+.s{filter:drop-shadow(0 14px 30px rgb(60 40 130/.25))}
+.e{background:#fff;clip-path:polygon(74px 0,calc(100% - 74px) 0,100% 74px,100% 100%,0 100%,0 74px);height:420px;padding-top:104px;text-align:center;position:relative}
+.e:before{content:"";position:absolute;top:32px;left:50%;margin-left:-19px;width:38px;height:38px;border-radius:50%;background:#e9e6f5}
+.n{font-size:28px;font-weight:600}.v{font-size:112px;font-weight:800;letter-spacing:-.035em;color:#5a2be0;line-height:1.15;white-space:nowrap}
+.b{display:flex;gap:5px;height:24px;margin:26px 40px 0}.b i{border-radius:3px}
+</style><div><div class="marca"><img src="data:image/png;base64,${b64("public/assets/logo.png")}">Nosso Projeto 3D</div>
+<h1>Bote o preço certo na sua peça</h1><p>Calculadora de impressão 3D. Grátis, sem cadastro.</p></div>
+<div class="s"><div class="e"><div class="n">Luminária lua</div><div class="v">R$ 70,99</div>
+<div class="b"><i style="flex:28;background:#5a2be0"></i><i style="flex:2;background:#f0b400"></i><i style="flex:7;background:#8f86b8"></i><i style="flex:11;background:#e0457b"></i><i style="flex:5;background:#2a9fd6"></i><i style="flex:47;background:#21134d"></i></div></div></div>`;
 
-const fundo = Buffer.from(`
-<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-  <defs>
-    <radialGradient id="brilho" cx="78%" cy="0%" r="70%">
-      <stop offset="0" stop-color="#A48BFF" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#A48BFF" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="100%" height="100%" fill="#0C0E11"/>
-  <rect width="100%" height="100%" fill="url(#brilho)"/>
-  <rect x="0" y="${H - 10}" width="${W}" height="10" fill="#A48BFF"/>
-  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
-    <text x="430" y="220" fill="#A3AAB4" font-size="32" font-weight="500">Nosso Projeto 3D</text>
-    <text x="430" y="300" fill="#ECEEF1" font-size="64" font-weight="700" letter-spacing="-1.5">Quanto cobrar pela</text>
-    <text x="430" y="374" fill="#ECEEF1" font-size="64" font-weight="700" letter-spacing="-1.5">sua peça 3D<tspan fill="#A48BFF">?</tspan></text>
-    <text x="430" y="446" fill="#A3AAB4" font-size="30">Calculadora de impressão 3D. Grátis, sem cadastro.</text>
-  </g>
-</svg>`);
-
-const logo = await sharp(new URL("../public/assets/logo.png", import.meta.url).pathname)
-  .resize({ height: 340 })
-  .toBuffer();
-
-await sharp(fundo)
-  .composite([{ input: logo, left: 90, top: Math.round((H - 340) / 2) - 5 }])
-  .jpeg({ quality: 86, mozjpeg: true })
-  .toFile(saida);
-
-console.log("gerada:", saida);
+const navegador = await chromium.launch();
+const pagina = await navegador.newPage({ viewport: { width: 1200, height: 630 } });
+await pagina.setContent(html);
+await pagina.evaluate(() => document.fonts.ready);
+await pagina.screenshot({ path: raiz + "public/assets/compartilhar.jpg", type: "jpeg", quality: 88 });
+await navegador.close();

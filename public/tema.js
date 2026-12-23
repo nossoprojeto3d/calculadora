@@ -8,5 +8,5 @@
   }
   document.documentElement.setAttribute("data-theme", tema);
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", tema === "light" ? "#F3F4F6" : "#0C0E11");
+  if (meta) meta.setAttribute("content", tema === "light" ? "#E9E6F5" : "#171029");
 })();

@@ -50,8 +50,8 @@ export default defineConfig({
         id: "./",
         display: "standalone",
         orientation: "any",
-        background_color: "#0C0E11",
-        theme_color: "#0C0E11",
+        background_color: "#171029",
+        theme_color: "#171029",
         lang: "pt-BR",
         icons: [
           { src: "assets/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

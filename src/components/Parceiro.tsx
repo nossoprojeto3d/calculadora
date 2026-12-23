@@ -16,17 +16,18 @@ export function Parceiro() {
       rel="sponsored noopener"
       data-evento="clique_afiliado"
       data-parceiro="voolt3d"
+      style={{ background: "var(--parceiro)" }}
       aria-label={t("Até 8% de desconto em filamentos na Voolt3D com o cupom {cupom} (abre em nova aba)", { cupom: VOOLT.cupom })}
-      className="parceiro rp-hide3 group mt-3 flex min-h-[52px] items-center gap-3 rounded-2xl border border-line bg-surface-2 px-3 py-2 transition-colors hover:border-accent-line lg:mt-0"
+      className="parceiro rp-hide3 group flex min-h-[56px] flex-none items-center gap-3 rounded-[10px] px-3 py-2"
     >
       {/* fundo branco fixo: a logo é roxa e some no tema escuro */}
-      <span className="flex h-9 w-[96px] flex-none items-center justify-center rounded-lg bg-white px-2">
+      <span className="flex h-9 w-[96px] flex-none items-center justify-center rounded-md bg-white px-2">
         <img src={`${import.meta.env.BASE_URL}assets/voolt3d.webp`} alt="" width={640} height={162}
           className="h-auto w-full" loading="lazy" decoding="async" />
       </span>
       <span className="min-w-0 flex-1 leading-tight">
-        <span className="block text-[13.5px] font-medium text-ink">{t("Até 8% off em filamentos")}</span>
-        <span className="block text-[12.5px] text-ink-3">
+        <span className="block text-[15px] font-bold text-ink">{t("Até 8% off em filamentos")}</span>
+        <span className="block text-[13.5px] text-ink-2">
           {t("cupom")} <span className="mono font-medium text-accent-text">{VOOLT.cupom}</span>
         </span>
       </span>
