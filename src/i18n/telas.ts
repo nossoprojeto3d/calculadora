@@ -32,10 +32,10 @@ export const telas: Traducoes = {
   "Potência": ["Potência", "Potencia", "Power"],
   "Quanto custou": ["Quanto custou", "Cuánto costó", "What it cost"],
   "opcional": ["opcional", "opcional", "optional"],
-  "A potência está na etiqueta da fonte ou no site do fabricante. O preço serve pro desgaste, no Profissional.": [
-    "A potência está na etiqueta da fonte de alimentação ou no site do fabricante. O preço serve para o desgaste, no Profissional.",
-    "La potencia está en la etiqueta de la fuente o en el sitio del fabricante. El precio sirve para el desgaste, en el modo Profesional.",
-    "The power is on the power supply label or the manufacturer's website. The price is used for wear and tear, in Pro mode.",
+  "Use o consumo médio medido na tomada. Não sabe? 300 W cobre com folga a maioria das impressoras. O preço serve pro desgaste, no Profissional.": [
+    "Use o consumo médio medido na tomada. Não sabe? 300 W cobre com folga a maioria das impressoras. O preço serve para o desgaste, no Profissional.",
+    "Usa el consumo promedio medido en el enchufe. ¿No lo sabes? 300 W cubre con margen la mayoría de las impresoras. El precio sirve para el desgaste, en el modo Profesional.",
+    "Use the average draw measured at the outlet. Not sure? 300 W safely covers most printers. The price is used for wear, in Professional mode.",
   ],
   "Valor do kWh da sua energia": ["Valor do kWh da sua eletricidade", "Precio del kWh de tu energía", "Your electricity price per kWh"],
   "Com impostos: divida o total da conta de luz pelos kWh do mês. Média no Brasil: cerca de R$ 1,10.": [

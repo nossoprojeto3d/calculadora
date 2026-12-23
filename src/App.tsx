@@ -328,11 +328,11 @@ export default function App() {
                   <m.div key="custom" initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
                     exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
                     <div className="cartao grid grid-cols-2 gap-3">
-                      <InputField id="customPrinterPower" label={t("Potência")} suffix="W" kind="numeric" placeholder="350"
+                      <InputField id="customPrinterPower" label={t("Potência")} suffix="W" kind="numeric" placeholder="300"
                         value={str("customPrinterPower")} onChange={(x) => set("customPrinterPower", x)} error={err("customPrinterPower")} />
                       <InputField id="customPrinterPrice" label={<>{t("Quanto custou")} <span className="optional">{t("opcional")}</span></>} prefix={simboloMoeda()} placeholder="3.000"
                         value={str("customPrinterPrice")} onChange={(x) => set("customPrinterPrice", x)} />
-                      <p className="hint col-span-2">{t("A potência está na etiqueta da fonte ou no site do fabricante. O preço serve pro desgaste, no Profissional.")}</p>
+                      <p className="hint col-span-2">{t("Use o consumo médio medido na tomada. Não sabe? 300 W cobre com folga a maioria das impressoras. O preço serve pro desgaste, no Profissional.")}</p>
                     </div>
                   </m.div>
                 )}

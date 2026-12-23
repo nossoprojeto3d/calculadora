@@ -32,14 +32,10 @@ export const PRINTERS: Printer[] = [
   { id: "h2d",        brand: "Bambu Lab", name: "Bambu Lab H2D",        power: 300, desc: "300W · Dupla extrusora, plataforma de manufatura pessoal, corte e gravação opcionais", avgPurchasePrice: 22500, avgLifespanHours: 13000 },
   { id: "h2c",        brand: "Bambu Lab", name: "Bambu Lab H2C",        power: 300, desc: "300W · Topo de linha, 6 bicos intercambiáveis (sistema Vortek)", avgPurchasePrice: 29000, avgLifespanHours: 13000 },
 
-  { id: "cr-ender3-v3-se", brand: "Creality", name: "Creality Ender-3 V3 SE", power: 205,  desc: "205W · Entrada, cama aberta",                 avgPurchasePrice: 1500, avgLifespanHours: 6000 },
-  { id: "cr-ender3-v3-ke", brand: "Creality", name: "Creality Ender-3 V3 KE", power: 235,  desc: "235W · Klipper, alta velocidade",             avgPurchasePrice: 2000, avgLifespanHours: 6000 },
   { id: "cr-k1c",          brand: "Creality", name: "Creality K1C",           power: 220,  desc: "220W · Câmara fechada, bico endurecido",       avgPurchasePrice: 3500, avgLifespanHours: 8000 },
   { id: "cr-k1-max",       brand: "Creality", name: "Creality K1 Max",        power: 265, desc: "265W · Grande formato, câmara fechada",       avgPurchasePrice: 5500, avgLifespanHours: 8000 },
   { id: "cr-k2-plus",      brand: "Creality", name: "Creality K2 Plus Combo", power: 375, desc: "375W · Grande formato, multicolor com CFS",   avgPurchasePrice: 9500, avgLifespanHours: 10000 },
 
-  { id: "el-neptune4",     brand: "Elegoo", name: "Elegoo Neptune 4",       power: 240, desc: "240W · Klipper, cama aberta",                  avgPurchasePrice: 1500, avgLifespanHours: 6000 },
-  { id: "el-neptune4-pro", brand: "Elegoo", name: "Elegoo Neptune 4 Pro",   power: 240, desc: "240W · Klipper, cama com aquecimento por zonas", avgPurchasePrice: 1900, avgLifespanHours: 6000 },
   { id: "el-centauri",     brand: "Elegoo", name: "Elegoo Centauri Carbon", power: 240, desc: "240W · CoreXY, câmara fechada",                avgPurchasePrice: 2700, avgLifespanHours: 8000 },
 
   { id: "pr-mk4s",     brand: "Prusa", name: "Prusa MK4S",     power: 120, desc: "120W · Referência em confiabilidade",  avgPurchasePrice: 7500,  avgLifespanHours: 12000 },
@@ -49,15 +45,27 @@ export const PRINTERS: Printer[] = [
   { id: "ac-kobra-s1", brand: "Anycubic", name: "Anycubic Kobra S1 Combo", power: 270, desc: "270W · Câmara fechada, multicolor",   avgPurchasePrice: 4500, avgLifespanHours: 8000 },
 
   { id: "ff-ad5m",     brand: "Flashforge", name: "Flashforge Adventurer 5M",     power: 195, desc: "195W · CoreXY compacta",          avgPurchasePrice: 2500, avgLifespanHours: 7000 },
-  { id: "ff-ad5m-pro", brand: "Flashforge", name: "Flashforge Adventurer 5M Pro", power: 195, desc: "195W · CoreXY, câmara fechada",   avgPurchasePrice: 3300, avgLifespanHours: 7000 },
 
-  { id: "qd-q1-pro", brand: "Qidi",  name: "Qidi Q1 Pro", power: 300, desc: "300W · Câmara aquecida",          avgPurchasePrice: 3300, avgLifespanHours: 8000 },
-  { id: "sv-sv06",   brand: "Sovol", name: "Sovol SV06",  power: 165, desc: "165W · Entrada, estilo Prusa",    avgPurchasePrice: 1400, avgLifespanHours: 6000 },
 ];
 
 // "Outra impressora": potência (e, opcionalmente, o preço pago) informados
 // pela pessoa. A vida útil usa um padrão genérico.
 export const CUSTOM_PRINTER_ID = "custom";
+
+/**
+ * Saíram da lista em 23/12/2026 por não terem consumo confirmado. Orçamentos e
+ * configurações que ainda citam uma delas abrem como "Outra impressora" com a
+ * última estimativa de potência (W) e o preço médio (R$).
+ */
+export const RETIRED_PRINTERS: Record<string, { power: string; price: string }> = {
+  "cr-ender3-v3-se": { power: "205", price: "1500" },
+  "cr-ender3-v3-ke": { power: "235", price: "2000" },
+  "el-neptune4": { power: "240", price: "1500" },
+  "el-neptune4-pro": { power: "240", price: "1900" },
+  "ff-ad5m-pro": { power: "195", price: "3300" },
+  "qd-q1-pro": { power: "300", price: "3300" },
+  "sv-sv06": { power: "165", price: "1400" },
+};
 export const CUSTOM_PRINTER_LIFESPAN_HOURS = 8000;
 
 // Energia além da potência × horas (as fontes estão no CLAUDE.md)

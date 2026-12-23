@@ -11,7 +11,7 @@
 
 import { t } from "./i18n";
 import type { Mesa } from "./fatiador";
-import { MATERIALS, PRINTERS, PRO_COSTS, type ProCostId } from "./data";
+import { CUSTOM_PRINTER_ID, MATERIALS, PRINTERS, PRO_COSTS, RETIRED_PRINTERS, type ProCostId } from "./data";
 import {
   EXTRA_FILAMENTS_MAX, PLATE_QTY_MAX, computeAutoWearValue, emptyValues, proFieldId, proToggleId, sanitizeDecimal, sanitizeInteger,
   type ExtraFilament, type FormValues, type MeliTier, type Mode, type ShopeeTier, type StoreSettings, moedaAtiva } from "./calc";
@@ -76,6 +76,13 @@ function recalcWear(values: FormValues, lastAutoWear: string | null) {
   return values[id] as string;
 }
 
+/** Impressora que saiu da lista vira "Outra impressora", já preenchida. */
+function replaceRetired(values: FormValues): FormValues {
+  const old = RETIRED_PRINTERS[String(values.printerSelect)];
+  if (!old) return values;
+  return { ...values, printerSelect: CUSTOM_PRINTER_ID, customPrinterPower: old.power, customPrinterPrice: moedaAtiva() === "BRL" ? old.price : "" };
+}
+
 /** Aplica as Configurações da loja nos campos (applyStoreSettingsToCalculator da V3). */
 function applySettings(state: FormState, settings: StoreSettings, onlyIfEmpty: boolean): FormState {
   let s = state;
@@ -92,6 +99,11 @@ function applySettings(state: FormState, settings: StoreSettings, onlyIfEmpty: b
   // impressora padrão: só ao abrir e em "Novo orçamento", nunca no meio de um
   if (!onlyIfEmpty && settings.defaultPrinter && PRINTERS.some((p) => p.id === settings.defaultPrinter)) {
     s = setField(s, "printerSelect", settings.defaultPrinter);
+  } else if (!onlyIfEmpty && RETIRED_PRINTERS[settings.defaultPrinter]) {
+    // o que a pessoa já ajustou em "Outra impressora" vale mais que a estimativa
+    const typed = Number(s.values.customPrinterPower) > 0;
+    const values = { ...s.values, printerSelect: settings.defaultPrinter };
+    s = { ...s, values: typed ? { ...values, printerSelect: CUSTOM_PRINTER_ID } : replaceRetired(values) };
   }
   s = setField(s, "roundToggle", settings.roundDefault !== false);
   return s;
@@ -239,12 +251,13 @@ export function formReducer(state: FormState, action: FormAction): FormState {
     case "restore": {
       const snap = action.snapshot;
       // orçamento salvo antes das cores não tem esses campos: não pode herdar os da tela
-      const values: FormValues = { ...emptyValues(), ...state.values, extraFilaments: "", purgeGrams: "" };
+      let values: FormValues = { ...emptyValues(), ...state.values, extraFilaments: "", purgeGrams: "" };
       // valores salvos por cima; as taxas de marketplace sempre se recalculam pela faixa
       Object.entries(snap.values || {}).forEach(([id, val]) => {
         if (id === proFieldId("shopee") || id === proFieldId("meli")) return;
         values[id] = val;
       });
+      if (!PRINTERS.some((p) => p.id === values.printerSelect)) values = replaceRetired(values);
       const auto = computeAutoWearValue(values);
       const lastAutoWear = auto && values[proFieldId("wear")] === auto.value.toFixed(2) ? auto.value.toFixed(2) : null;
       const next: FormState = {

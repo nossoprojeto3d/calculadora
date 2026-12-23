@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { brl, calculate, lucroComPct, defaultStoreSettings, moedaAtiva, sanitizeDecimal, simboloMoeda, smartRoundUp, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
 import { comPotenciasV3 } from "../potencias-v3";
-import { PRINTERS } from "../../src/lib/data";
+import { PRINTERS, RETIRED_PRINTERS } from "../../src/lib/data";
 import { buildClientWhatsAppText, getClientDetails } from "../../src/lib/cliente";
 
 const amostra: { scenario: { settings: StoreSettings | null; actions: any[] }; v3: any }[] =
@@ -43,22 +43,15 @@ describe("motor de cálculo", () => {
       "h2s": 200,
       "h2d": 197,
       "h2c": 200,
-      "cr-ender3-v3-se": 135,
-      "cr-ender3-v3-ke": 155,
       "cr-k1c": 144,
       "cr-k1-max": 175,
       "cr-k2-plus": 249,
-      "el-neptune4": 158,
-      "el-neptune4-pro": 158,
       "el-centauri": 160,
       "pr-mk4s": 80,
       "pr-core-one": 90,
       "ac-kobra3": 205,
       "ac-kobra-s1": 180,
       "ff-ad5m": 130,
-      "ff-ad5m-pro": 130,
-      "qd-q1-pro": 200,
-      "sv-sv06": 108,
     };
     for (const p of PRINTERS) expect(p.power, p.id).toBe(Math.ceil((medias[p.id] * 1.5) / 5) * 5);
     // o texto da lista mostra a mesma potência que entra na conta
@@ -169,6 +162,28 @@ describe("energia", () => {
 
   it("Outra impressora: a potência digitada vale como está", () => {
     expect(kwh("custom", "abs", "10", [["customPrinterPower", "200"]])).toBeCloseTo(0.2 * 10 + 0.1, 10);
+  });
+});
+
+describe("impressoras que saíram da lista", () => {
+  const settings = defaultStoreSettings();
+  const salvo = (printer: string) => ({ mode: "basico" as const, shopeeTier: null, meliTier: null, values: {
+    ...initialFormState(settings, "basico", {}).values, printerSelect: printer, kwhPrice: "1.10", materialSelect: "pla-basic", pricePerKg: "100",
+    printHours: "10", printMinutes: "0", printGrams: "50", marginPct: "100" } });
+
+  it("orçamento salvo abre como Outra impressora, com a potência preenchida", () => {
+    for (const [id, old] of Object.entries(RETIRED_PRINTERS)) {
+      const s = formReducer(initialFormState(settings, "basico", {}), { type: "restore", snapshot: salvo(id), settings });
+      expect(s.values.printerSelect, id).toBe("custom");
+      const r = calculate(s.values, s.mode, settings, null, null)!;
+      expect(r.energyKwh, id).toBeCloseTo((Number(old.power) / 1000) * 10 + 0.1, 10);
+    }
+  });
+
+  it("impressora padrão também, sem apagar a potência que a pessoa já digitou", () => {
+    const loja = { ...settings, defaultPrinter: "cr-ender3-v3-se" };
+    expect(initialFormState(loja, "basico", {}).values).toMatchObject({ printerSelect: "custom", customPrinterPower: "205", customPrinterPrice: "1500" });
+    expect(initialFormState(loja, "basico", { power: "130" }).values).toMatchObject({ printerSelect: "custom", customPrinterPower: "130" });
   });
 });
 

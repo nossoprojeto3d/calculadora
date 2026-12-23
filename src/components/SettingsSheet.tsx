@@ -11,7 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { IDIOMAS, t, type Idioma } from "../lib/i18n";
 import { readLogoFile } from "../lib/storage";
-import { PRINTERS } from "../lib/data";
+import { PRINTERS, RETIRED_PRINTERS } from "../lib/data";
 import { MOEDAS, defaultStoreSettings, sanitizeDecimal, simboloMoeda, type StoreSettings } from "../lib/calc";
 import type { Calculator } from "../lib/useCalculator";
 import { InputField, Sheet, Switch } from "./ui";
@@ -143,7 +143,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
       </button>
 
       <Grupo titulo={t("Preços padrão")}>
-        <Linha icon={<Printer />} label={t("Impressora")} valor={impressora?.name ?? t("Nenhuma preferência")} onClick={() => setTela("impressora")} />
+        <Linha icon={<Printer />} label={t("Impressora")} valor={impressora?.name ?? (RETIRED_PRINTERS[draft.defaultPrinter] ? t("Outra impressora") : t("Nenhuma preferência"))} onClick={() => setTela("impressora")} />
         <Linha icon={<Lightning />} label={t("Valor do kWh")} valor={ou(draft.kwhPrice, `${simbolo} ${draft.kwhPrice}`)} onClick={() => setTela("kwh")} />
         <Linha icon={<TrendUp />} label={t("Margem de lucro")} valor={ou(draft.marginPct, `${draft.marginPct}%`)} onClick={() => setTela("lucro")} />
         <Linha icon={<Timer />} label={t("Seu valor-hora")} valor={ou(draft.hourlyRate, `${simbolo} ${draft.hourlyRate}`)} onClick={() => setTela("valorHora")} />
