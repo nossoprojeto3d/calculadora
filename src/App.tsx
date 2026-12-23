@@ -454,9 +454,9 @@ export default function App() {
                     value={str("marginFixed")} onChange={(x) => set("marginFixed", x)} error={err("margin")}
                     hint={t("Esse valor entra inteiro como lucro em cada peça.")} />}
 
-              <label className="cartao flex min-h-[56px] cursor-pointer items-center gap-3 !py-2">
+              <label className="-mt-1.5 flex min-h-[44px] cursor-pointer items-center gap-3 [&_.switch-root]:origin-right [&_.switch-root]:scale-[.8]">
                 <span className="flex-1">
-                  <span className="block text-[15px] font-medium">{v.roundToggle ? t("Arredondar para ,99 acima") : t("Sem arredondamento")}</span>
+                  <span className="block text-[14px] font-medium text-ink-2">{v.roundToggle ? t("Arredondar para ,99 acima") : t("Sem arredondamento")}</span>
                   <span className="block text-[13px] text-ink-3">{t("Ex.: {de} vira {para}", { de: brl(45.24), para: brl(45.99) })}</span>
                 </span>
                 <Switch id="roundToggle" checked={v.roundToggle === true} onChange={(x) => set("roundToggle", x)} label={t("Arredondar para ,99")} />
