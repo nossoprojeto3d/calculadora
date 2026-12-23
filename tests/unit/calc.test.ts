@@ -3,10 +3,10 @@
 // (gerados por tests/parity); o motor novo precisa dar exatamente o mesmo.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { brl, calculate, lucroComPct, defaultStoreSettings, moedaAtiva, sanitizeDecimal, simboloMoeda, smartRoundUp, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
+import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, sanitizeDecimal, simboloMoeda, smartRoundUp, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
 import { comPotenciasV3 } from "../potencias-v3";
-import { PRINTERS, RETIRED_PRINTERS } from "../../src/lib/data";
+import { MELI_PRICE_STARTS, MELI_SHIPPING, MELI_WEIGHT_OPTIONS, PRINTERS, RETIRED_PRINTERS } from "../../src/lib/data";
 import { buildClientWhatsAppText, getClientDetails } from "../../src/lib/cliente";
 
 const amostra: { scenario: { settings: StoreSettings | null; actions: any[] }; v3: any }[] =
@@ -343,11 +343,13 @@ describe("preço de venda próprio", () => {
 
 describe("taxas de marketplace", () => {
   const settings = defaultStoreSettings();
+  const envio300g = (p: number) => p < 19 ? Math.min(5.65, p / 2) : p < 49 ? 6.85 : p < 79 ? 8.15 : p < 100 ? 12.95
+    : p < 120 ? 14.95 : p < 150 ? 16.95 : p < 200 ? 19.05 : 21.65;
   // escritas aqui de novo, à parte do motor: o que cada site cobra sobre o preço anunciado
   const cobra = {
     shopee: (p: number) => p < 9 ? p * 0.2 + p / 2 : p < 80 ? p * 0.2 + 4.5 : p < 100 ? p * 0.14 + 16 : p < 200 ? p * 0.14 + 20 : p * 0.14 + 26,
-    premium: (p: number) => p * 0.17 + (p < 79 ? 6 : 0),
-    classico: (p: number) => p * 0.12 + (p < 79 ? 6 : 0),
+    premium: (p: number) => p * 0.17 + envio300g(p),
+    classico: (p: number) => p * 0.12 + envio300g(p),
   };
   function venda(tipo: keyof typeof cobra, lucro: number, imposto: number, round: boolean, extra: FormAction[] = []) {
     let state: FormState = initialFormState(settings, "profissional", {});
@@ -377,18 +379,40 @@ describe("taxas de marketplace", () => {
         const preciso = r.baseCost + lucro;
         // 2 centavos de folga: a taxa entra na conta arredondada em centavos
         if (sobra < preciso - 0.02) furos.push(`${tipo} ${imposto}% round=${round} lucro ${lucro.toFixed(2)}: preço ${p}, sobra ${sobra.toFixed(2)}, precisa ${preciso.toFixed(2)}`);
-        // e não cobra a mais: fora a virada dos R$ 79 no Mercado Livre, sem ,99 a conta fecha exata
-        if (!round && sobra > preciso + 0.02 && p !== 79) furos.push(`${tipo} a mais: ${p}`);
+        // e não cobra a mais: sem ,99 a conta fecha exata
+        if (!round && sobra > preciso + 0.02) furos.push(`${tipo} a mais: ${p}`);
       }
     }
     expect(furos.slice(0, 10)).toEqual([]);
   });
 
-  it("Mercado Livre: quando não cabe em faixa nenhuma, começa em R$ 79 com a taxa certa", () => {
-    const r = venda("premium", 60, 0, false);
-    expect(r.finalPrice).toBe(79);
-    expect(r.proCosts[0].value).toBeCloseTo(79 * 0.17, 2);
-    expect(r.roundingDiff).toBeCloseTo(79 - r.calculatedPrice, 10);
+  it("preço que não cabe em faixa nenhuma começa na faixa de cima", () => {
+    const tiers = [{ min: 0, max: 79, commissionPct: 17, fixedFee: 6 }, { min: 79, max: Infinity, commissionPct: 17, fixedFee: 0 }];
+    expect(pickTier(tiers, 62)).toMatchObject({ tier: tiers[1], finalPrice: 79, minPrice: 79 });
+  });
+
+  it("Mercado Livre: o envio segue o peso da peça com 100 g de embalagem, e o peso escolhido manda", () => {
+    const peso = (...acoes: [string, string][]) => {
+      let st = initialFormState(settings, "profissional", {});
+      for (const [id, value] of acoes) st = formReducer(st, { type: "set", id, value });
+      return getMeliShipping(st.values);
+    };
+    expect(peso(["printGrams", "200"]).maxKg).toBe(0.3);
+    expect(peso(["printGrams", "201"]).maxKg).toBe(0.5);
+    expect(peso(["plateQty", "4"], ["printGrams", "800"]).maxKg).toBe(0.3);
+    expect(peso(["printGrams", "99000"]).maxKg).toBe(30);
+    expect(peso(["printGrams", "50"], ["proMeliWeight", "5"])).toMatchObject({ maxKg: 5, chosen: true });
+  });
+
+  it("Mercado Livre: tabela de envio completa, e só sobe com o peso e com o preço", () => {
+    MELI_SHIPPING.forEach((row, i) => {
+      expect(row.fees).toHaveLength(MELI_PRICE_STARTS.length);
+      row.fees.forEach((fee, j) => {
+        if (j) expect(fee).toBeGreaterThan(row.fees[j - 1]);
+        if (i) expect(fee).toBeGreaterThanOrEqual(MELI_SHIPPING[i - 1].fees[j]);
+      });
+    });
+    for (const kg of MELI_WEIGHT_OPTIONS) expect(MELI_SHIPPING.some((r) => r.maxKg === kg)).toBe(true);
   });
 
   it("a faixa muda junto com o preço, e orçamento antigo com faixa fixa passa a acompanhar", () => {

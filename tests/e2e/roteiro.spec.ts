@@ -114,8 +114,14 @@ test("4. Shopee e Mercado Livre: o preço final cobre a comissão e o imposto", 
   await expect(page.getByText("Taxa Shopee desligada")).toBeVisible();
   await expect(page.locator("#proShopeeToggle")).toHaveAttribute("aria-checked", "false");
   p = await price(page);
-  // Premium 17%; abaixo de R$ 79 com R$ 6 fixo
-  expect(Math.abs(p * (1 - 0.17 - 0.06) - (costsAndProfit + 6))).toBeLessThan(0.01);
+  // Premium 17% + envio: 62,5 g com a embalagem é pacote de até 300 g
+  expect(Math.abs(p * (1 - 0.17 - 0.06) - (costsAndProfit + 6.85))).toBeLessThan(0.01);
+  await expect(page.getByText(/Envio: R\$\s6,85/)).toBeVisible();
+  await page.getByRole("button", { name: "Mudar peso" }).click();
+  await page.getByRole("button", { name: "até 5 kg" }).click();
+  await expect(page.getByText("Pacote de até 5 kg, escolhido por você")).toBeVisible();
+  p = await price(page);
+  expect(Math.abs(p * (1 - 0.17 - 0.06) - (costsAndProfit + 8.85))).toBeLessThan(0.01);
 });
 
 test("5b. ponto de milhar digitado tecla a tecla: 1.500 é mil e quinhentos", async ({ page }) => {

@@ -1,9 +1,10 @@
 /* Custos do modo Profissional: cada item liga/desliga e só entra na conta se ligado. */
-import { GearSix, Warning } from "@phosphor-icons/react";
-import { PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
+import { useState } from "react";
+import { GearSix } from "@phosphor-icons/react";
+import { MELI_WEIGHT_OPTIONS, PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
 import {
   getPlateQty, brl, computeAutoWearValue, computeMeliFee, computeShopeeFee, getEffectiveHourlyRate,
-  getMeliAdTypeRate, proFieldId, proToggleId, simboloMoeda,
+  getMeliAdTypeRate, getMeliShipping, proFieldId, proToggleId, simboloMoeda,
 } from "../lib/calc";
 import { t } from "../lib/i18n";
 import type { Calculator } from "../lib/useCalculator";
@@ -65,6 +66,9 @@ function CostBody({ cost, calc, hasError, onOpenSettings }: { cost: ProCost; cal
     } else if (v.printerSelect === "custom" && !(parseFloat(String(v.customPrinterPrice)) > 0)) {
       hint = t("Pra calcular sozinho, informe quanto a impressora custou (em “Outra impressora”), ou digite o valor.");
     }
+  }
+  if (cost.id === "shipping" && v[proToggleId("meli")] && state.meliTier === null) {
+    hint = t("O envio do Mercado Livre já está na taxa: não some aqui de novo.");
   }
   if (cost.id === "labor") {
     const { rate, isDefault } = getEffectiveHourlyRate(settings);
@@ -183,21 +187,54 @@ function ShopeeBody({ calc, error }: { calc: Calculator; error: string | null })
   );
 }
 
+/** "300 g", "1,5 kg" */
+const weightLabel = (kg: number) => kg < 1 ? `${Math.round(kg * 1000)} g` : `${kg.toLocaleString("pt-BR")} kg`;
+
+/** Envio pago pelo vendedor: sai do peso da peça, e "Mudar peso" troca. */
+function MeliShipping({ calc, value }: { calc: Calculator; value: number }) {
+  const { state, set } = calc;
+  const [open, setOpen] = useState(false);
+  const { maxKg, chosen } = getMeliShipping(state.values);
+  const peso = weightLabel(maxKg);
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <p className="min-w-0 flex-1">
+          <span className="num block text-[14.5px] font-medium">{t("Envio: {valor}", { valor: brl(value, "BRL") })}</span>
+          <span className="block text-[13px] text-ink-3">
+            {chosen ? t("Pacote de até {peso}, escolhido por você", { peso }) : t("Pacote de até {peso}, pelo peso da peça", { peso })}
+          </span>
+        </p>
+        <button type="button" className="link-acao shrink-0" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? t("Fechar") : t("Mudar peso")}
+        </button>
+      </div>
+      {open && (
+        <>
+          <div className="mt-2.5 grid grid-cols-3 gap-2" role="group" aria-label={t("Peso do pacote pronto")}>
+            {MELI_WEIGHT_OPTIONS.map((kg) => {
+              const on = chosen && maxKg === kg;
+              return (
+                <button key={kg} type="button" className="chip justify-center !px-0" aria-pressed={on}
+                  onClick={() => set("proMeliWeight", on ? "" : String(kg))}>{t("até {peso}", { peso: weightLabel(kg) })}</button>
+              );
+            })}
+          </div>
+          <p className="hint mt-2">{t("Caixa grande e leve paga pelo tamanho: altura × largura × profundidade (cm) ÷ 6000 = kg.")}</p>
+          <p className="hint mt-1">{t("Vale para Full, Coleta e Agências, com reputação verde ou sem reputação. Nos outros casos, use Personalizado.")}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function MeliBody({ calc, error }: { calc: Calculator; error: string | null }) {
   const { state, settings, set, setMeliTier } = calc;
-  const { adType } = getMeliAdTypeRate(state.values);
+  const { adType, commissionPct } = getMeliAdTypeRate(state.values);
   const fee = computeMeliFee(state.values, state.mode, settings, state.meliTier);
-  const auto = computeMeliFee(state.values, state.mode, settings, null)?.tier;
-  const rate = auto && (auto.fixedFee > 0
-    ? t("{pct}% + {valor} fixo", { pct: auto.commissionPct, valor: brl(auto.fixedFee, "BRL") })
-    : t("{pct}% (sem custo fixo)", { pct: auto.commissionPct }));
+  const auto = computeMeliFee(state.values, state.mode, settings, null);
   return (
     <>
-      <p className="flex gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-[13.5px] leading-[1.45] text-ink-2"
-        style={{ boxShadow: "inset 0 0 0 1px var(--line)" }}>
-        <Warning size={16} className="mt-px shrink-0 text-accent-text" aria-hidden="true" />
-        <span>{t("Aproximação: não considera a categoria do produto (a comissão real varia) nem o frete grátis subsidiado acima de R$ 79. Confira no Simulador de Custos do Mercado Livre.")}</span>
-      </p>
       <div className="versoes" role="radiogroup" aria-label={t("Tipo de anúncio")}>
         {(["classico", "premium"] as const).map((ad) => (
           <button key={ad} type="button" role="radio" aria-checked={adType === ad} onClick={() => set("proMeliAdType", ad)}>
@@ -207,10 +244,12 @@ function MeliBody({ calc, error }: { calc: Calculator; error: string | null }) {
       </div>
       <div className="flex flex-col gap-2" role="group" aria-label={t("Faixa de preço do Mercado Livre")}>
         <TierOption active={state.meliTier === null} onClick={() => setMeliTier(null)}
-          title={t("Automática, pelo preço")} detail={auto && `${tierName(auto)}: ${rate}`} />
+          title={t("Automática, pelo preço")} detail={auto ? `${tierName(auto.tier)}: ${t("{pct}% + envio", { pct: commissionPct })}` : undefined} />
         <TierOption active={state.meliTier === "custom"} onClick={() => setMeliTier("custom")} title={t("Personalizado")} />
       </div>
       {state.meliTier === "custom" && <CustomRate prefix="proMeli" calc={calc} pctPlaceholder="17" />}
+      {/* na faixa mais barata o envio é metade do preço, e não um valor fixo */}
+      {state.meliTier === null && auto && auto.finalPrice > 0 && <MeliShipping calc={calc} value={auto.tier.fixedFee || auto.finalPrice / 2} />}
       {error ? <p className="error-text" role="alert">{error}</p> : <FeeSummary fee={fee} />}
     </>
   );

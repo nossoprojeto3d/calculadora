@@ -66,9 +66,9 @@ Em `src/lib/data.ts`:
 5. **Impostos e taxas de marketplace** incidem sobre o **preço final**:
    `preço = (custos + lucro + taxa fixa) ÷ (1 − comissão − imposto)`
    A faixa (Shopee e Mercado Livre) é sempre a do próprio preço, escolhida sozinha;
-   "Personalizado" usa a comissão e o valor fixo digitados. No Mercado Livre, o preço
-   que não cabe em faixa nenhuma (passa de R$ 79 com o custo fixo e não chega lá sem
-   ele) começa em R$ 79.
+   "Personalizado" usa a comissão e o valor fixo digitados. No Mercado Livre, a taxa
+   fixa é o envio da tabela `MELI_SHIPPING` (peso da peça + 100 g de embalagem, ou o
+   peso escolhido em "Mudar peso"); abaixo de R$ 19 ele é no máximo metade do preço.
 6. **Arredondamento** opcional para o próximo ",99"
 
 **Peças na mesa**: quando várias peças iguais saem na mesma impressão, o tempo e
@@ -85,8 +85,8 @@ centavos, como na V3.
 fórmula acima continua calculando o preço sugerido, mas o preço do orçamento
 passa a ser o digitado (por peça). O que incide sobre o preço é refeito sobre
 ele: imposto = preço × alíquota; Shopee = preço × comissão + taxa fixa da faixa
-em que o preço cai; Mercado Livre = preço × comissão do anúncio + custo fixo se
-o preço for menor que R$ 79 (faixas personalizadas usam os valores digitados).
+em que o preço cai; Mercado Livre = preço × comissão do anúncio + envio da faixa
+em que o preço cai (faixas personalizadas usam os valores digitados).
 O lucro é o que sobra: `preço − custos`, e pode ficar negativo (o painel avisa).
 Sem preço próprio e sem as taxas prontas de marketplace (atualizadas em
 23/12/2026), o resultado é idêntico ao da V3.

@@ -43,7 +43,7 @@ O README.md explica a fórmula de preço e onde ficam os dados. Leia-o antes de 
 - Lucro: "Porcentagem" ou "Valor fixo" (opção escolhida pelo Junior em 23/12/2026) mostra só o campo que vale; trocar limpa o outro. A % tem cinco atalhos e o sexto quadradinho ("Outra") é o próprio campo de digitar. Nunca voltar a travar um campo por causa do outro.
 - kWh abaixo de R$ 0,90 (`KWH_LOW`) mostra um aviso no próprio campo, só em real (opção escolhida pelo Junior). "Usar R$ 1,10" corrige também o valor das Configurações; "O meu está certo" grava `np3d_kwh_confirmed` e o aviso não volta.
 - Ao mudar a potência de uma impressora, ponha o valor antigo em `tests/potencias-v3.ts`: a comparação com a V3 roda com ele.
-- As taxas da Shopee e do Mercado Livre mudam com o tempo. Antes de alterar, confirme as regras atuais no site oficial e cite a fonte.
+- As taxas da Shopee e do Mercado Livre mudam com o tempo. Antes de alterar, confirme as regras atuais no site oficial e cite a fonte. A tabela de envio do Mercado Livre (`MELI_SHIPPING`) não abre para leitura automática: peça um print da ajuda/40538 ao Junior.
 - O jsPDF vem do npm e só carrega no primeiro clique em "PDF" (import dinâmico).
 - Se adicionar um script ou domínio externo, atualize a CSP em `vite.config.ts`.
 - O orçamento para o cliente nunca pode mostrar custos, lucro, taxas ou valor-hora (o teste e2e 10 confere).

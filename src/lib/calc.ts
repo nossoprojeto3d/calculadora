@@ -12,7 +12,7 @@
 
 import {
   CUSTOM_PRINTER_ID, CUSTOM_PRINTER_LIFESPAN_HOURS, DEFAULT_HOURLY_RATE, DEFAULT_JOB_NAME, ENERGY,
-  GROUP1_PRO_COST_IDS, MATERIALS, MELI_DEFAULT_SETTINGS, MELI_PRICE_THRESHOLD, PRINTERS, PRO_COSTS,
+  GROUP1_PRO_COST_IDS, MATERIALS, MELI_COMMISSION, MELI_PACKAGING_GRAMS, MELI_PRICE_STARTS, MELI_SHIPPING, PRINTERS, PRO_COSTS,
   SHOPEE_TIERS, type FeeTier, type ProCost, type ProCostId,
 } from "./data";
 import { t } from "./i18n";
@@ -74,7 +74,7 @@ export function emptyValues(): FormValues {
     materialSelect: "", pricePerKg: "", customMaterialName: "",
     jobName: "", plateQty: "1", printHours: "", printMinutes: "", printGrams: "",
     marginPct: "", marginFixed: "", roundToggle: true,
-    proMeliAdType: "premium",
+    proMeliAdType: "premium", proMeliWeight: "",
     proShopeeCustomPct: "", proShopeeCustomFixed: "",
     proMeliCustomPct: "", proMeliCustomFixed: "",
     // dados do orçamento para o cliente (não entram na conta)
@@ -272,9 +272,9 @@ export function priceWithFee(base: number, rate: FeeRate, taxRate = 0) {
 }
 
 /**
- * Faixa do menor preço que cobre a base e as taxas dela mesma. Às vezes o
- * preço não cabe em faixa nenhuma: no Mercado Livre, com o custo fixo passa de
- * R$ 79 e sem ele fica abaixo. Aí vale o começo da faixa de cima (minPrice).
+ * Faixa do menor preço que cobre a base e as taxas dela mesma. Se uma faixa de
+ * cima cobrar menos que a de baixo, o preço pode não caber em nenhuma das duas:
+ * aí vale o começo da faixa de cima (minPrice).
  */
 export function pickTier(tiers: FeeTier[], base: number, taxRate = 0) {
   for (const tier of tiers) {
@@ -291,8 +291,15 @@ const tierOfPrice = (tiers: FeeTier[], price: number) =>
 
 export function getMeliAdTypeRate(v: FormValues) {
   const adType = str(v, "proMeliAdType") === "classico" ? "classico" : "premium";
-  const s = MELI_DEFAULT_SETTINGS;
-  return { adType, commissionPct: adType === "classico" ? s.commissionClassico : s.commissionPremium, fixedFee: s.fixedFee } as const;
+  return { adType, commissionPct: MELI_COMMISSION[adType] } as const;
+}
+
+/** Linha da tabela de envio: o peso escolhido, ou o da peça com a folga da embalagem. */
+export function getMeliShipping(v: FormValues) {
+  const chosenKg = parseFloat(str(v, "proMeliWeight")) || 0;
+  const kg = chosenKg || ((parseFloat(str(v, "printGrams")) || 0) / getPlateQty(v) + MELI_PACKAGING_GRAMS) / 1000;
+  const row = MELI_SHIPPING.find((r) => kg <= r.maxKg) ?? MELI_SHIPPING[MELI_SHIPPING.length - 1];
+  return { ...row, chosen: chosenKg > 0 };
 }
 
 type Marketplace = "shopee" | "meli";
@@ -308,10 +315,15 @@ function getTiers(v: FormValues, which: Marketplace, choice: ShopeeTier | MeliTi
     }];
   }
   if (which === "shopee") return SHOPEE_TIERS;
-  const { commissionPct, fixedFee } = getMeliAdTypeRate(v);
+  const { commissionPct } = getMeliAdTypeRate(v);
+  const { fees } = getMeliShipping(v);
+  // abaixo de R$ 19 o envio é no máximo metade do preço
+  const half = fees[0] * 2;
   return [
-    { min: 0, max: MELI_PRICE_THRESHOLD, commissionPct, fixedFee },
-    { min: MELI_PRICE_THRESHOLD, max: Infinity, commissionPct, fixedFee: 0 },
+    { min: 0, max: half, commissionPct: commissionPct + 50, fixedFee: 0 },
+    ...fees.map((fixedFee, i) => ({
+      min: i ? MELI_PRICE_STARTS[i] : half, max: MELI_PRICE_STARTS[i + 1] ?? Infinity, commissionPct, fixedFee,
+    })),
   ];
 }
 

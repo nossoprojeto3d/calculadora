@@ -131,7 +131,6 @@ export interface ProCost {
   fieldLabel?: string;
   errorText?: string;
   shortcuts?: number[];
-  warningText?: string;
 }
 
 // Custos do modo Profissional. A ordem é a mesma da V3: ela define a ordem
@@ -152,8 +151,7 @@ export const PRO_COSTS: ProCost[] = [
   { id: "shopee",    label: "Taxa Shopee",         unit: "currency", placeholder: "4,00", emoji: "🛒",
     hint: "A faixa acompanha o preço e a taxa é calculada sozinha." },
   { id: "meli",      label: "Taxa Mercado Livre",  unit: "currency", placeholder: "10,00", emoji: "🛍️",
-    warningText: "Aproximação: não considera a categoria do produto (a comissão real varia) nem o frete grátis subsidiado acima de R$ 79. Confira no Simulador de Custos do Mercado Livre.",
-    hint: "Comissão do tipo de anúncio + custo fixo, já embutidos no preço final." },
+    hint: "Comissão do tipo de anúncio + envio, já embutidos no preço final." },
   { id: "shipping",  label: "Frete",               unit: "currency", placeholder: "15,00", emoji: "🚚",
     hint: "Valor do frete que você paga ou repassa ao cliente. Não gera lucro." },
   { id: "taxes",     label: "Impostos",            unit: "percent",  placeholder: "6", emoji: "🏛️",
@@ -181,12 +179,44 @@ export const SHOPEE_TIERS: FeeTier[] = [
 ];
 
 // ---------------------------------------------------------
-// MERCADO LIVRE: comissão do tipo de anúncio; custo fixo abaixo de R$ 79
+// MERCADO LIVRE: comissão do tipo de anúncio + envio por peso e preço. Desde
+// 02/03/2026 o envio substitui o custo fixo por venda abaixo de R$ 79.
+// Vale para reputação verde ou sem reputação, em Full, Coleta e Agências.
+// Tabela oficial: https://www.mercadolivre.com.br/ajuda/40538 (não abre para
+// leitura automática; valores conferidos em 23/12/2026 em três cópias iguais:
+// hunterhub.com.br, milewa.com.br e terazi.com.br)
 // ---------------------------------------------------------
-export const MELI_PRICE_THRESHOLD = 79;
+export const MELI_COMMISSION = { classico: 12, premium: 17 };
 
-export const MELI_DEFAULT_SETTINGS = {
-  commissionClassico: 12,
-  commissionPremium: 17,
-  fixedFee: 6,
-};
+/** Onde começa cada coluna de preço de MELI_SHIPPING. */
+export const MELI_PRICE_STARTS = [0, 19, 49, 79, 100, 120, 150, 200];
+
+/** Folga da embalagem somada ao peso da peça, em gramas. */
+export const MELI_PACKAGING_GRAMS = 100;
+
+/** Pesos oferecidos em "Mudar peso", em kg (cada um é uma linha da tabela). */
+export const MELI_WEIGHT_OPTIONS = [0.3, 0.5, 1, 2, 3, 5, 10, 20, 30];
+
+// shortcut: acima de 30 kg usa a última linha, ampliar se alguém vender peça tão pesada
+export const MELI_SHIPPING: { maxKg: number; fees: number[] }[] = [
+  { maxKg: 0.3, fees: [5.65, 6.85, 8.15, 12.95, 14.95, 16.95, 19.05, 21.65] },
+  { maxKg: 0.5, fees: [5.95, 6.95, 8.25, 13.85, 16.15, 18.15, 20.45, 23.25] },
+  { maxKg: 1, fees: [6.05, 7.15, 8.45, 14.45, 16.85, 19.05, 21.35, 24.45] },
+  { maxKg: 1.5, fees: [6.15, 7.35, 8.65, 14.75, 17.15, 19.45, 21.75, 25.45] },
+  { maxKg: 2, fees: [6.25, 7.45, 8.75, 15.05, 17.65, 19.85, 22.25, 25.55] },
+  { maxKg: 3, fees: [6.35, 8.65, 9.15, 16.45, 19.15, 21.65, 24.35, 27.05] },
+  { maxKg: 4, fees: [6.45, 8.75, 9.75, 17.85, 20.75, 23.35, 26.35, 29.25] },
+  { maxKg: 5, fees: [6.55, 8.85, 10.25, 19.75, 22.85, 26.05, 29.25, 32.45] },
+  { maxKg: 6, fees: [6.65, 8.95, 10.35, 25.95, 29.15, 33.35, 36.45, 40.85] },
+  { maxKg: 7, fees: [6.75, 9.05, 10.45, 27.55, 31.65, 36.75, 40.85, 45.25] },
+  { maxKg: 8, fees: [6.85, 9.25, 10.55, 29.45, 34.35, 39.25, 44.15, 49.35] },
+  { maxKg: 9, fees: [6.95, 9.35, 10.65, 30.25, 35.25, 40.35, 45.35, 50.75] },
+  { maxKg: 10, fees: [7.05, 9.45, 10.85, 38.25, 45.05, 51.95, 58.75, 65.85] },
+  { maxKg: 11, fees: [7.05, 9.65, 11.05, 41.65, 48.55, 55.45, 62.35, 69.35] },
+  { maxKg: 13, fees: [7.15, 10.05, 11.45, 42.55, 49.75, 56.85, 63.85, 70.95] },
+  { maxKg: 15, fees: [7.25, 10.25, 11.65, 45.55, 52.95, 60.55, 68.15, 75.65] },
+  { maxKg: 17, fees: [7.35, 10.45, 11.85, 48.95, 56.55, 64.05, 71.35, 79.35] },
+  { maxKg: 20, fees: [7.45, 10.65, 12.05, 55.15, 64.35, 73.55, 82.75, 91.95] },
+  { maxKg: 25, fees: [7.65, 11.05, 12.25, 64.55, 75.75, 85.45, 96.25, 106.85] },
+  { maxKg: 30, fees: [7.75, 11.25, 12.45, 66.45, 76.05, 86.25, 97.15, 107.85] },
+];
