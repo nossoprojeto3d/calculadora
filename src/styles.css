@@ -364,6 +364,12 @@
     box-shadow: none;
   }
 
+  /* campo do tamanho de um chip (a % de lucro digitada) */
+  .chip-campo .field-box { min-height: 44px; padding: 0 12px; }
+  .chip-campo input { height: 42px; font-size: 16px; }
+  .chip-campo[data-active="true"] .field-box { background: var(--accent); }
+  .chip-campo[data-active="true"] :is(input, .affix) { color: var(--accent-ink); }
+
   /* botões */
   .btn {
     display: inline-flex;

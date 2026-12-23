@@ -516,4 +516,15 @@ test("lucro: escolher entre porcentagem e valor fixo, sem apagar nada", async ({
   await expect(page.locator("#marginPct")).toHaveValue("");
   await page.getByRole("button", { name: "100%", exact: true }).click();
   expect(await price(page)).toBeCloseTo(cost * 2, 8);
+  // o sexto quadradinho é o campo: passar por 50 enquanto digita não pula para o atalho
+  const chip50 = page.getByRole("button", { name: "50%", exact: true });
+  await expect(page.locator("#marginPct")).toHaveValue("");
+  await page.locator("#marginPct").pressSequentially("50");
+  await expect(page.locator("#marginPct")).toHaveValue("50");
+  await expect(chip50).toHaveAttribute("aria-pressed", "false");
+  await page.locator("#marginPct").pressSequentially(",5");
+  expect(await price(page)).toBeCloseTo(cost * 1.505, 8);
+  await chip50.click();
+  await expect(page.locator("#marginPct")).toHaveValue("");
+  expect(await price(page)).toBeCloseTo(cost * 1.5, 8);
 });

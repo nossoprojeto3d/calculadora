@@ -108,7 +108,8 @@ export const telas: Traducoes = {
   "Como você quer lucrar?": ["Como quer lucrar?", "¿Cómo quieres ganar?", "How do you want to profit?"],
   "Porcentagem": ["Percentagem", "Porcentaje", "Percentage"],
   "Valor fixo": ["Valor fixo", "Valor fijo", "Fixed amount"],
-  "Ou digite a sua": ["Ou escreva a sua", "O escribe el tuyo", "Or type your own"],
+  "Outra": ["Outra", "Otro", "Other"],
+  "Outra porcentagem": ["Outra percentagem", "Otro porcentaje", "Other percentage"],
   "Lucro por peça": ["Lucro por peça", "Ganancia por pieza", "Profit per piece"],
   "Quanto você ganha em cima do custo. Com 100%, o lucro é igual ao custo.": [
     "Quanto ganha em cima do custo. Com 100%, o lucro é igual ao custo.",

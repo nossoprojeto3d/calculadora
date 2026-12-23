@@ -220,6 +220,9 @@ export default function App() {
   const [marginChoice, setMarginChoice] = useState<"pct" | "fixed">("pct");
   const marginKind = fixedFilled ? "fixed" : pctFilled ? "pct" : marginChoice;
   useEffect(() => { setMarginChoice(marginKind); }, [marginKind]);
+  // digitando no quadradinho "Outra": 5, 50, 55… não pode pular para o atalho de 50% no meio
+  const [typingMargin, setTypingMargin] = useState(false);
+  const marginCustom = pctFilled && (typingMargin || !MARGIN_SHORTCUTS.some((m) => str("marginPct") === String(m)));
   const chooseMargin = (kind: "pct" | "fixed") => {
     if (kind === marginKind) return;
     set(kind === "pct" ? "marginFixed" : "marginPct", "");
@@ -427,19 +430,25 @@ export default function App() {
                     <button key={kind} type="button" role="radio" aria-checked={marginKind === kind} onClick={() => chooseMargin(kind)}>{label}</button>
                   ))}
                 </div>
-                {marginKind === "pct" && (
-                  <div className="flex flex-wrap gap-2">
-                    {MARGIN_SHORTCUTS.map((m) => (
-                      <button key={m} type="button" className="chip num min-w-[60px]" aria-pressed={pctFilled && str("marginPct") === String(m)}
-                        onClick={() => set("marginPct", String(m))}>{m}%</button>
-                    ))}
-                  </div>
-                )}
               </div>
               {marginKind === "pct"
-                ? <InputField key="pct" id="marginPct" label={t("Ou digite a sua")} suffix="%" placeholder="100"
-                    value={str("marginPct")} onChange={(x) => set("marginPct", x)} error={err("margin")}
-                    hint={t("Quanto você ganha em cima do custo. Com 100%, o lucro é igual ao custo.")} />
+                ? (
+                  <div className="-mt-3 flex flex-col gap-2">
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                      {MARGIN_SHORTCUTS.map((m) => (
+                        <button key={m} type="button" className="chip num !px-0" aria-pressed={!marginCustom && str("marginPct") === String(m)}
+                          onClick={() => { setTypingMargin(false); set("marginPct", String(m)); }}>{m}%</button>
+                      ))}
+                      <div className="chip-campo" data-active={marginCustom || undefined}>
+                        <InputField id="marginPct" ariaLabel={t("Outra porcentagem")} suffix="%" placeholder={t("Outra")} error={err("margin") ? " " : null}
+                          value={marginCustom ? str("marginPct") : ""} onChange={(x) => { setTypingMargin(true); set("marginPct", x); }} />
+                      </div>
+                    </div>
+                    {err("margin")
+                      ? <p className="error-text" role="alert">{err("margin")}</p>
+                      : <p className="hint">{t("Quanto você ganha em cima do custo. Com 100%, o lucro é igual ao custo.")}</p>}
+                  </div>
+                )
                 : <InputField key="fixed" id="marginFixed" label={t("Lucro por peça")} prefix={simboloMoeda()} placeholder="15,00"
                     value={str("marginFixed")} onChange={(x) => set("marginFixed", x)} error={err("margin")}
                     hint={t("Esse valor entra inteiro como lucro em cada peça.")} />}
