@@ -337,9 +337,9 @@ export default function App() {
                   </m.div>
                 )}
               </AnimatePresence>
-              <InputField id="kwhPrice" label={t("Valor do kWh da sua energia")} prefix={simboloMoeda()} suffix="/kWh" placeholder="0,85"
+              <InputField id="kwhPrice" label={t("Valor do kWh da sua energia")} prefix={simboloMoeda()} suffix="/kWh" placeholder="1,10"
                 value={str("kwhPrice")} onChange={(x) => set("kwhPrice", x)} error={err("kwhPrice")}
-                hint={moedaAtiva() === "BRL" ? t("Está na sua conta de luz. Média no Brasil: R$ 0,85.") : t("Está na sua conta de luz.")} />
+                hint={moedaAtiva() === "BRL" ? t("Com impostos: divida o total da conta de luz pelos kWh do mês. Média no Brasil: cerca de R$ 1,10.") : t("Com impostos: divida o total da conta de luz pelos kWh do mês.")} />
             </Section>
 
             <Section id="secao-filamento" title={t("Filamento")}>

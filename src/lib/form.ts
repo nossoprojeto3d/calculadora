@@ -269,7 +269,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
       set("printerSelect", keepPrinter ? String(v.printerSelect) : "a1-combo");
       set("materialSelect", "pla-basic");
       set("pricePerKg", "109.90");
-      set("kwhPrice", String(v.kwhPrice || "").trim() || "0.85");
+      set("kwhPrice", String(v.kwhPrice || "").trim() || "1.10");
       set("jobName", t("Suporte de celular"));
       set("plateQty", "1");
       set("printHours", "2");

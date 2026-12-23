@@ -90,7 +90,11 @@ export const resultado: Traducoes = {
   "{potencia}W · informada por você": ["{potencia}W · indicada por si", "{potencia}W · indicada por ti", "{potencia}W · entered by you"],
   "Informe a potência abaixo": ["Indique a potência abaixo", "Indica la potencia abajo", "Enter the power below"],
   "Escolha a impressora": ["Escolha a impressora", "Elige la impresora", "Choose a printer"],
-  "A potência entra no cálculo da energia.": ["A potência entra no cálculo da energia.", "La potencia entra en el cálculo de la energía.", "Power is used to calculate energy."],
+  "A energia é calculada com folga, acima do consumo médio, para você não ter prejuízo.": [
+    "A energia é calculada com folga, acima do consumo médio, para não ter prejuízo.",
+    "La energía se calcula con margen, por encima del consumo promedio, para que no pierdas dinero.",
+    "Energy is calculated with a safety margin, above average use, so you don't lose money.",
+  ],
   "Buscar modelo ou marca": ["Pesquisar modelo ou marca", "Buscar modelo o marca", "Search model or brand"],
   "Buscar impressora": ["Pesquisar impressora", "Buscar impresora", "Search printers"],
   "Nenhuma impressora com “{busca}”. Use “Outra impressora” abaixo.": ["Nenhuma impressora com “{busca}”. Use “Outra impressora” abaixo.", "Ninguna impresora con “{busca}”. Usa “Otra impresora” abajo.", "No printer matches “{busca}”. Use “Other printer” below."],

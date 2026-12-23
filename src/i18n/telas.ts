@@ -38,12 +38,16 @@ export const telas: Traducoes = {
     "The power is on the power supply label or the manufacturer's website. The price is used for wear and tear, in Pro mode.",
   ],
   "Valor do kWh da sua energia": ["Valor do kWh da sua eletricidade", "Precio del kWh de tu energía", "Your electricity price per kWh"],
-  "Está na sua conta de luz. Média no Brasil: R$ 0,85.": [
-    "Está na sua fatura da luz. Média no Brasil: R$ 0,85.",
-    "Está en tu factura de luz. Promedio en Brasil: R$ 0,85.",
-    "It's on your electric bill. Brazil average: R$ 0,85.",
+  "Com impostos: divida o total da conta de luz pelos kWh do mês. Média no Brasil: cerca de R$ 1,10.": [
+    "Com impostos: divida o total da fatura da luz pelos kWh do mês. Média no Brasil: cerca de R$ 1,10.",
+    "Con impuestos: divide el total de la factura de luz por los kWh del mes. Promedio en Brasil: cerca de R$ 1,10.",
+    "Including taxes: divide your electric bill total by the month's kWh. Brazil average: about R$ 1,10.",
   ],
-  "Está na sua conta de luz.": ["Está na sua fatura da luz.", "Está en tu factura de luz.", "It's on your electric bill."],
+  "Com impostos: divida o total da conta de luz pelos kWh do mês.": [
+    "Com impostos: divida o total da fatura da luz pelos kWh do mês.",
+    "Con impuestos: divide el total de la factura de luz por los kWh del mes.",
+    "Including taxes: divide your electric bill total by the month's kWh.",
+  ],
 
   // Filamento
   "Filamento": ["Filamento", "Filamento", "Filament"],

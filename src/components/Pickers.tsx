@@ -53,7 +53,7 @@ export function PrinterPicker({ value, customPower, onChange }: {
       </button>
 
       <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }} title={t("Escolha a impressora")}
-        description={t("A potência entra no cálculo da energia.")}>
+        description={t("A energia é calculada com folga, acima do consumo médio, para você não ter prejuízo.")}>
         <div className="sticky top-0 z-10 -mx-1 bg-surface px-1 pb-3">
           <label className="field-box">
             <MagnifyingGlass size={18} className="text-ink-3" aria-hidden="true" />

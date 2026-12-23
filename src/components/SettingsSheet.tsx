@@ -214,7 +214,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
           })),
         ]} />
     ),
-    kwh: campo("kwh", <InputField id="settingsKwh" ariaLabel={t("Valor do kWh")} prefix={simbolo} placeholder="0,85" value={draft.kwhPrice} onChange={dec("kwhPrice")} />),
+    kwh: campo("kwh", <InputField id="settingsKwh" ariaLabel={t("Valor do kWh")} prefix={simbolo} placeholder="1,10" value={draft.kwhPrice} onChange={dec("kwhPrice")} />),
     lucro: campo("lucro", <InputField id="settingsMarginPct" ariaLabel={t("Margem de lucro")} suffix="%" placeholder="100" value={draft.marginPct} onChange={dec("marginPct")} />),
     valorHora: campo("valorHora", <InputField id="settingsHourlyRate" ariaLabel={t("Seu valor-hora")} prefix={simbolo} placeholder="25,00" value={draft.hourlyRate} onChange={dec("hourlyRate")}
       hint={t("Calcula a mão de obra.")} />),
