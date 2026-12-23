@@ -184,8 +184,8 @@ test("6b. abre orçamentos salvos pela V3", async ({ page }) => {
   await page.reload();
   await page.getByRole("button", { name: "Meus orçamentos" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Chaveiro V3/ }).click();
-  // (2,4178 + 0,1402 + 0,42 + 7,50 + 2) × 3 = 37,43 → 37,99
-  const base = (22 / 1000) * 109.9 + 0.18 * (1 + 10 / 60) * 0.85;
+  // (2,4178 + 0,1488 + 0,42 + 7,50 + 2) × 3 = 37,46 → 37,99
+  const base = (22 / 1000) * 109.9 + 0.15 * (1 + 10 / 60) * 0.85;
   const expected = Math.floor(Math.round((base + 0.42 + 7.5 + 2) * 3 * 100) / 100) + 0.99;
   expect(await price(page)).toBe(expected);
   await expect(page.locator("#proWear")).toHaveValue("0,42");

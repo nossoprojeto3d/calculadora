@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { brl, calculate, lucroComPct, defaultStoreSettings, moedaAtiva, sanitizeDecimal, simboloMoeda, smartRoundUp, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
+import { comPotenciasV3 } from "../potencias-v3";
+import { PRINTERS } from "../../src/lib/data";
 import { buildClientWhatsAppText, getClientDetails } from "../../src/lib/cliente";
 
 const amostra: { scenario: { settings: StoreSettings | null; actions: any[] }; v3: any }[] =
@@ -27,6 +29,13 @@ function run(sc: { settings: StoreSettings | null; actions: any[] }) {
 }
 
 describe("motor de cálculo", () => {
+  it("energia usa o pico em 110 V da impressora", () => {
+    const watts = Object.fromEntries(PRINTERS.map((p) => [p.id, p.power]));
+    expect(watts).toMatchObject({ "a1-combo": 350, "a1-mini": 150, p1s: 350, p2s: 1000, "x1-carbon": 350, x2d: 1100, h2d: 1320 });
+    // o texto da lista mostra a mesma potência que entra na conta
+    for (const p of PRINTERS) expect(p.desc.startsWith(`${p.power}W`), p.id).toBe(true);
+  });
+
   it("arredonda para o próximo ,99", () => {
     expect(smartRoundUp(6.78)).toBe(6.99);
     expect(smartRoundUp(14)).toBe(14.99);
@@ -65,7 +74,7 @@ describe("motor de cálculo", () => {
   it(`${iguais.length} cenários dão o mesmo resultado da V3`, () => {
     expect(iguais.length).toBeGreaterThan(80);
     for (const { scenario, v3 } of iguais) {
-      const { r, href } = run(scenario);
+      const { r, href } = comPotenciasV3(() => run(scenario));
       expect(!!r).toBe(v3.valid);
       if (!r) continue;
       expect(r.finalPrice).toBe(v3.result.finalPrice);

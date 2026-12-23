@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { calculate, defaultStoreSettings, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
+import { comPotenciasV3 } from "../potencias-v3";
 
 const dir = new URL("./", import.meta.url);
 const scenarios = JSON.parse(readFileSync(new URL("scenarios.json", dir), "utf8"));
@@ -31,7 +32,7 @@ describe.skipIf(!v3.length)("paridade com a V3", () => {
     let validCount = 0;
     for (const old of v3) {
       const sc = scenarios[old.n];
-      const { state, r, href } = runNew(sc);
+      const { state, r, href } = comPotenciasV3(() => runNew(sc));
       const tag = `cenário ${old.n}`;
       if (!!r !== old.valid) { diffs.push(`${tag}: validade V3=${old.valid} (${old.firstInvalid}) nova=${!!r}`); continue; }
       if (!r) continue;
