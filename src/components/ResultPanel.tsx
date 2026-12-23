@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowCounterClockwise, CaretDown, CheckCircle, PencilSimple, Play, Storefront, Warning } from "@phosphor-icons/react";
-import { brl, lucroPct, colorsLabel, hasRounding, simboloMoeda, formatGrams, formatPrintTime, piecesLabel, proFieldId, sanitizeDecimal, type CalcResult } from "../lib/calc";
+import { brl, lucroPct, hasRounding, simboloMoeda, formatGrams, formatPrintTime, piecesLabel, proFieldId, sanitizeDecimal, type CalcResult } from "../lib/calc";
 import { hasStoreBranding } from "../lib/cliente";
 import { track } from "../lib/storage";
 import type { Calculator } from "../lib/useCalculator";
@@ -243,7 +243,7 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
                       <p className="num rp-mt rp-hide2 mt-3 text-[13px] text-ink-3">
                         {[
                           r.quantity > 1 ? `${t("Mesa:")} ${piecesLabel(r.quantity)}` : "",
-                          `${formatGrams(r.grams)} g`, colorsLabel(r),
+                          `${formatGrams(r.grams)} g`,
                           r.quantity > 1 ? "" : `${r.energyKwh.toFixed(2).replace(".", ",")} kWh`,
                           formatPrintTime(r.hours, r.minutes),
                         ].filter(Boolean).join(" · ")}

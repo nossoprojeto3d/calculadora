@@ -13,8 +13,8 @@ import { t } from "./i18n";
 import type { Mesa } from "./fatiador";
 import { CUSTOM_PRINTER_ID, KWH_REFERENCE, MATERIALS, PRINTERS, PRO_COSTS, RETIRED_PRINTERS, type ProCostId } from "./data";
 import {
-  EXTRA_FILAMENTS_MAX, PLATE_QTY_MAX, computeAutoWearValue, emptyValues, proFieldId, proToggleId, sanitizeDecimal, sanitizeInteger,
-  type ExtraFilament, type FormValues, type MeliTier, type Mode, type ShopeeTier, type StoreSettings, moedaAtiva } from "./calc";
+  PLATE_QTY_MAX, computeAutoWearValue, emptyValues, proFieldId, proToggleId, sanitizeDecimal, sanitizeInteger,
+  type FormValues, type MeliTier, type Mode, type ShopeeTier, type StoreSettings, moedaAtiva } from "./calc";
 
 export interface FormState {
   values: FormValues;
@@ -31,7 +31,7 @@ export interface FormState {
 
 /** Campos de valor que aceitam vírgula (data-decimal na V3). */
 export const DECIMAL_FIELDS = new Set([
-  "kwhPrice", "customPrinterPower", "customPrinterPrice", "pricePerKg", "salePrice", "printGrams", "purgeGrams", "marginPct", "marginFixed",
+  "kwhPrice", "customPrinterPower", "customPrinterPrice", "pricePerKg", "salePrice", "printGrams", "marginPct", "marginFixed",
   "proShopeeCustomPct", "proShopeeCustomFixed", "proMeliCustomPct", "proMeliCustomFixed",
   ...PRO_COSTS.filter((c) => c.id !== "shopee" && c.id !== "meli").map((c) => proFieldId(c.id)),
 ]);
@@ -45,7 +45,6 @@ const WEAR_TRIGGERS = new Set(["printerSelect", "printHours", "printMinutes", "p
 export type FormAction =
   | { type: "set"; id: string; value: string | boolean }
   | { type: "toggle"; cost: ProCostId; on: boolean; settings: StoreSettings }
-  | { type: "extraFilaments"; list: ExtraFilament[] }
   | { type: "sliced"; plate: Mesa }
   | { type: "shopeeTier"; tier: ShopeeTier }
   | { type: "meliTier"; tier: MeliTier }
@@ -151,27 +150,27 @@ function setField(state: FormState, id: string, raw: string | boolean): FormStat
   return { ...state, values, lastAutoWear, errors };
 }
 
-/** Troca a lista de cores extras. Sem nenhuma, a purga também sai da conta (o campo some da tela). */
-function setExtraFilaments(state: FormState, list: ExtraFilament[]): FormState {
-  const clean = list.slice(0, EXTRA_FILAMENTS_MAX).map((x) => ({ g: sanitizeDecimal(x.g), kg: sanitizeDecimal(x.kg), cor: x.cor }));
-  return {
-    ...state,
-    values: { ...state.values, extraFilaments: clean.length ? JSON.stringify(clean) : "", ...(clean.length ? {} : { purgeGrams: "" }) },
-    errors: state.errors.filter((e) => e !== "extraFilaments"),
-  };
-}
-
-/** Tempo e peso do arquivo fatiado. O peso dele já inclui a purga: o campo de purga fica vazio. */
+/** Tempo e peso do arquivo fatiado. O peso dele já soma todas as cores e a purga. */
 function applySliced(state: FormState, plate: Mesa): FormState {
   // minutos sempre pra cima: 25min16s conta 26
   const minutes = Math.ceil(plate.segundos / 60);
   let s = setField(state, "printHours", String(Math.floor(minutes / 60)));
   s = setField(s, "printMinutes", String(minutes % 60));
-  if (!plate.filamentos.length) return s;
-  const [main, ...others] = plate.filamentos;
-  s = setField(s, "printGrams", main.g.toFixed(2));
-  s = setField(s, "purgeGrams", "");
-  return setExtraFilaments(s, others.map((f) => ({ g: f.g.toFixed(2), kg: "", cor: f.cor })));
+  return plate.gramas ? setField(s, "printGrams", plate.gramas.toFixed(2)) : s;
+}
+
+/** Orçamento salvo em 23/12/2026 com várias cores: vira um peso só, ao preço médio delas (mesmo custo). */
+function mergeColors(values: FormValues): FormValues {
+  const { extraFilaments, purgeGrams, ...rest } = values;
+  let extras: { g?: string; kg?: string }[] = [];
+  try { extras = JSON.parse(String(extraFilaments || "[]")); } catch { /* lista estragada: fica só a cor principal */ }
+  if (!Array.isArray(extras) || !extras.length) return rest;
+  const main = Number(rest.pricePerKg) || 0;
+  const all = [{ g: Number(rest.printGrams) || 0, kg: main }, ...extras.map((x) => ({ g: Number(x?.g) || 0, kg: Number(x?.kg) || main }))];
+  const used = all.reduce((sum, c) => sum + c.g, 0);
+  if (!used) return rest;
+  const average = all.reduce((sum, c) => sum + c.g * c.kg, 0) / used;
+  return { ...rest, printGrams: (used + (Number(purgeGrams) || 0)).toFixed(2), pricePerKg: average.toFixed(2) };
 }
 
 /** Liga/desliga um custo profissional (bindProCostEvents + exclusividade das taxas). */
@@ -218,9 +217,6 @@ export function formReducer(state: FormState, action: FormAction): FormState {
     case "toggle":
       return toggleCost(state, action.cost, action.on, action.settings);
 
-    case "extraFilaments":
-      return setExtraFilaments(state, action.list);
-
     case "sliced":
       return applySliced(state, action.plate);
 
@@ -250,13 +246,13 @@ export function formReducer(state: FormState, action: FormAction): FormState {
 
     case "restore": {
       const snap = action.snapshot;
-      // orçamento salvo antes das cores não tem esses campos: não pode herdar os da tela
-      let values: FormValues = { ...emptyValues(), ...state.values, extraFilaments: "", purgeGrams: "" };
+      let values: FormValues = { ...emptyValues(), ...state.values };
       // valores salvos por cima; as taxas de marketplace sempre se recalculam pela faixa
       Object.entries(snap.values || {}).forEach(([id, val]) => {
         if (id === proFieldId("shopee") || id === proFieldId("meli")) return;
         values[id] = val;
       });
+      values = mergeColors(values);
       if (!PRINTERS.some((p) => p.id === values.printerSelect)) values = replaceRetired(values);
       const auto = computeAutoWearValue(values);
       const lastAutoWear = auto && values[proFieldId("wear")] === auto.value.toFixed(2) ? auto.value.toFixed(2) : null;
@@ -288,7 +284,6 @@ export function formReducer(state: FormState, action: FormAction): FormState {
       set("printHours", "2");
       set("printMinutes", "30");
       set("printGrams", "45");
-      s = setExtraFilaments(s, []);
       set("salePrice", "");
       const margin = String(v.marginPct || "").trim() || (String(v.marginFixed || "").trim() ? "" : "100");
       if (margin) set("marginPct", margin);

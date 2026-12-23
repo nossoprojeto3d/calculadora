@@ -125,9 +125,5 @@ export const calculo: Traducoes = {
   "270W · Câmara fechada, multicolor": ["270W · Câmara fechada, multicor", "270W · Cámara cerrada, multicolor", "270W · Enclosed chamber, multicolor"],
   "195W · CoreXY compacta": ["195W · CoreXY compacta", "195W · CoreXY compacta", "195W · Compact CoreXY"],
   // várias cores e arredondamento
-  "Cores": ["Cores", "Colores", "Colors"],
-  "{n} cores": ["{n} cores", "{n} colores", "{n} colors"],
-  "{peso} g de purga": ["{peso} g de purga", "{peso} g de purga", "{peso} g of purge"],
   "Arredondamento": ["Arredondamento", "Redondeo", "Rounding"],
-  "Peso das cores": ["Peso das cores", "Peso de los colores", "Color weights"],
 };

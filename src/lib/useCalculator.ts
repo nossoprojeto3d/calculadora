@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { PRO_COSTS, type ProCostId } from "./data";
 import type { Mesa } from "./fatiador";
 import {
-  calculate, getProgressItems, proFieldId, proToggleId, resolveDerived, validateAll, type ExtraFilament, type Mode, type StoreSettings, usarMoeda } from "./calc";
+  calculate, getProgressItems, proFieldId, proToggleId, resolveDerived, validateAll, type Mode, type StoreSettings, usarMoeda } from "./calc";
 import { formReducer, initialFormState, type SavedFormState } from "./form";
 import {
   KEYS, budgetEntry, loadCustomPrinter, loadHistory, loadMode, loadStoreLogo, loadStoreSettings, newBudgetId, remove,
@@ -210,7 +210,6 @@ export function useCalculator(idioma: Idioma = "pt-BR") {
     storeLogo, updateStoreLogo, productPhoto, setProductPhoto,
     state, resolved, validation, result, complete, pendingPro, progress, settings, history, budgetId, toast, clearedBackup,
     set, toggle, setMode, submit, clearAll, fillExample, updateSettings,
-    setExtraFilaments: (list: ExtraFilament[]) => dispatch({ type: "extraFilaments", list }),
     applySliced: (plate: Mesa) => dispatch({ type: "sliced", plate }),
     setShopeeTier: (tier: typeof state.shopeeTier) => dispatch({ type: "shopeeTier", tier }),
     setMeliTier: (tier: typeof state.meliTier) => dispatch({ type: "meliTier", tier }),

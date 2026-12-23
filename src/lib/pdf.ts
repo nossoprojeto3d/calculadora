@@ -5,7 +5,7 @@
    Dois PDFs com o mesmo estilo: o completo (igual à V3) e o do cliente.
    ========================================================= */
 
-import { brl, buildStoreSignatureLine, colorsLabel, hasRounding, lucroComPct, formatDuration, formatGrams, piecesLabel, type CalcResult, type StoreSettings } from "./calc";
+import { brl, buildStoreSignatureLine, hasRounding, lucroComPct, formatDuration, formatGrams, piecesLabel, type CalcResult, type StoreSettings } from "./calc";
 import { formatDate, type ClientDetails } from "./cliente";
 import { t, localeDatas } from "./i18n";
 import { DEFAULT_JOB_NAME } from "./data";
@@ -198,7 +198,6 @@ export async function exportPdf(r: CalcResult, settings: StoreSettings) {
   pdf.section(t("Impressora e material"));
   pdf.row(t("Impressora"), r.printerName);
   pdf.row(t("Material"), r.materialName);
-  if (colorsLabel(r)) pdf.row(t("Cores"), colorsLabel(r));
   pdf.gap(4);
 
   const plate = r.quantity > 1;

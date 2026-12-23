@@ -11,7 +11,7 @@ import {
   ArrowUpRight, CaretDown, ClockCounterClockwise, DownloadSimple, GearSix, ImageSquare, InstagramLogo, Minus, Play, Plus, Trash, X,
 } from "@phosphor-icons/react";
 import { CUSTOM_PRINTER_ID, KWH_LOW, KWH_REFERENCE } from "./lib/data";
-import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getExtraFilaments, getPlateQty, moedaAtiva, simboloMoeda } from "./lib/calc";
+import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getPlateQty, moedaAtiva, simboloMoeda } from "./lib/calc";
 import { KEYS, read, readPhotoFile, remove, track, write } from "./lib/storage";
 import { idiomaAtivo, t, usarIdioma, type Idioma } from "./lib/i18n";
 import { SeletorIdioma, SeletorMoeda } from "./components/SeletorIdioma";
@@ -22,7 +22,6 @@ import { ProCosts } from "./components/ProCosts";
 import { FaltaPreencher, ResultPanel } from "./components/ResultPanel";
 import { Acoes, useCompartilhar, type Compartilhar } from "./components/Acoes";
 import { ArquivoFatiado } from "./components/ArquivoFatiado";
-import { Cores } from "./components/Cores";
 import { Parceiro } from "./components/Parceiro";
 import { HistorySheet } from "./components/HistorySheet";
 import { SettingsSheet, type TelaConfig } from "./components/SettingsSheet";
@@ -221,8 +220,7 @@ export default function App() {
   const qty = getPlateQty(v);
   const plate = qty > 1;
   const plateMinutes = (parseInt(str("printHours"), 10) || 0) * 60 + (parseInt(str("printMinutes"), 10) || 0);
-  const extras = getExtraFilaments(v);
-  const plateGrams = [str("printGrams"), str("purgeGrams"), ...extras.map((x) => x.g)].reduce((s, g) => s + (parseFloat(g) || 0), 0);
+  const plateGrams = parseFloat(str("printGrams")) || 0;
   const perPiece = [plateMinutes > 0 && formatDuration(plateMinutes / qty), plateGrams > 0 && `${formatGrams(plateGrams / qty)} g`].filter(Boolean).join(" · ");
 
   // ===================== RODAPÉ =====================
@@ -388,7 +386,7 @@ export default function App() {
                   </div>
                   {err("printTime") && <p className="error-text" role="alert">{err("printTime")}</p>}
                 </div>
-                <InputField id="printGrams" label={extras.length ? t("Peso da cor principal") : plate ? t("Peso da mesa inteira") : t("Peso do filamento")} suffix="g" placeholder="45"
+                <InputField id="printGrams" label={plate ? t("Peso da mesa inteira") : t("Peso do filamento")} suffix="g" placeholder="45"
                   value={str("printGrams")} onChange={(x) => set("printGrams", x)} error={err("printGrams")} />
                 <PlateQty value={str("plateQty")} onChange={(x) => set("plateQty", x)} />
               </div>
@@ -396,7 +394,6 @@ export default function App() {
                 {plate ? `${t("Tempo e peso da mesa inteira; o preço sai por peça.")}${perPiece ? ` ${t("Por peça: {porPeca}.", { porPeca: perPiece })}` : ""}`
                   : t("Tempo e peso estão no fatiador. Várias iguais na mesa? Aumente as peças.")}
               </p>
-              <Cores calc={calc} />
             </Section>
 
             <AnimatePresence initial={false}>

@@ -4,9 +4,10 @@
    O peso gravado pelos fatiadores já inclui a purga da troca de cor.
    ========================================================= */
 
-export interface FilamentoLido { g: number; tipo: string; cor: string }
-/** Uma mesa (placa) do arquivo. Sem filamentos = o arquivo não traz o peso (Cura). */
-export interface Mesa { segundos: number; filamentos: FilamentoLido[] }
+/** Uma mesa (placa) do arquivo, com o peso de todas as cores somado. gramas 0 = o arquivo não traz o peso (Cura). */
+export interface Mesa { segundos: number; gramas: number }
+
+const soma = (ns: number[]) => ns.reduce((s, n) => s + (n || 0), 0);
 
 export type MotivoErro = "naoFatiado" | "invalido";
 export class ErroFatiador extends Error {
@@ -27,15 +28,8 @@ export async function lerFatiado(arquivo: Blob): Promise<Mesa[]> {
   return [lerGcode(texto)];
 }
 
-/** Junta várias mesas numa impressão só (mesma cor e tipo somam no mesmo filamento). */
-export function somarMesas(mesas: Mesa[]): Mesa {
-  const filamentos: FilamentoLido[] = [];
-  for (const f of mesas.flatMap((m) => m.filamentos)) {
-    const igual = filamentos.find((x) => x.cor === f.cor && x.tipo === f.tipo);
-    if (igual) igual.g += f.g; else filamentos.push({ ...f });
-  }
-  return { segundos: mesas.reduce((s, m) => s + m.segundos, 0), filamentos };
-}
+/** Junta várias mesas numa impressão só. */
+export const somarMesas = (mesas: Mesa[]): Mesa => ({ segundos: soma(mesas.map((m) => m.segundos)), gramas: soma(mesas.map((m) => m.gramas)) });
 
 // ---------------------------------------------------------
 // .3MF (Bambu Studio e OrcaSlicer)
@@ -44,11 +38,8 @@ export function lerSliceInfo(xml: string): Mesa[] {
   const mesas = xml.split(/<plate>/).slice(1).map((parte) => {
     const placa = parte.split("</plate>")[0];
     const segundos = Number(placa.match(/key="prediction"\s+value="([\d.]+)"/)?.[1]) || 0;
-    const filamentos = [...placa.matchAll(/<filament\s[^>]*>/g)].map(([tag]) => {
-      const attr = (nome: string) => tag.match(new RegExp(`\\s${nome}="([^"]*)"`))?.[1] ?? "";
-      return { g: Number(attr("used_g")) || 0, tipo: attr("type"), cor: corValida(attr("color")) };
-    }).filter((f) => f.g > 0);
-    return { segundos, filamentos };
+    const gramas = soma([...placa.matchAll(/<filament\s[^>]*\sused_g="([\d.]+)"/g)].map((f) => Number(f[1])));
+    return { segundos, gramas };
   }).filter((m) => m.segundos > 0);
   if (!mesas.length) throw new ErroFatiador("naoFatiado");
   return mesas;
@@ -97,17 +88,8 @@ export function lerGcode(texto: string): Mesa {
   const segundos = tempo ? duracao(tempo) : Number(texto.match(/^;TIME:(\d+)/m)?.[1]) || 0;
   if (!segundos) throw new ErroFatiador("invalido");
 
-  const lista = (re: RegExp, sep: RegExp) => (texto.match(re)?.[1] ?? "").split(sep).map((s) => s.trim());
-  const pesos = lista(/^; (?:total filament weight \[g\]\s*:|filament used \[g\]\s*=)\s*([\d., ]+)/m, /,/).map(Number);
-  // o Bambu lista só os filamentos usados e diz quais são ("; filament: 1,3")
-  const usados = lista(/^; filament:\s*([\d, ]+)/m, /,/).map(Number);
-  const cores = lista(/^; filament_colou?r\s*=\s*(.+)$/m, /;/);
-  const tipos = lista(/^; filament_type\s*=\s*(.+)$/m, /;/);
-  const filamentos = pesos.map((g, i) => {
-    const n = usados.length === pesos.length && usados[i] > 0 ? usados[i] - 1 : i;
-    return { g, tipo: tipos[n] ?? "", cor: corValida(cores[n] ?? "") };
-  }).filter((f) => f.g > 0);
-  return { segundos, filamentos };
+  const pesos = texto.match(/^; (?:total filament weight \[g\]\s*:|filament used \[g\]\s*=)\s*([\d., ]+)/m)?.[1] ?? "";
+  return { segundos, gramas: soma(pesos.split(",").map(Number)) };
 }
 
 /** "1d 2h 3m 4s" em segundos. */
@@ -115,6 +97,3 @@ function duracao(texto: string) {
   const n = (letra: string) => Number(texto.match(new RegExp(`(\\d+)\\s*${letra}`))?.[1]) || 0;
   return n("d") * 86400 + n("h") * 3600 + n("m") * 60 + n("s");
 }
-
-/** Só #RRGGBB: a cor vira estilo na tela. */
-const corValida = (cor: string) => cor.match(/^#[0-9a-f]{6}/i)?.[0].toUpperCase() ?? "";

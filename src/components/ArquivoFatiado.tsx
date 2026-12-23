@@ -9,8 +9,7 @@ import type { Calculator } from "../lib/useCalculator";
 
 const resumo = (m: Mesa) => [
   formatDuration(Math.ceil(m.segundos / 60)),
-  m.filamentos.length > 0 && `${formatGrams(m.filamentos.reduce((s, f) => s + f.g, 0))} g`,
-  m.filamentos.length > 1 && t("{n} cores", { n: m.filamentos.length }),
+  m.gramas > 0 && `${formatGrams(m.gramas)} g`,
 ].filter(Boolean).join(" · ");
 
 type Estado = { tipo: "inicio" | "lendo" } | { tipo: "erro"; texto: string } | { tipo: "escolher"; mesas: Mesa[] } | { tipo: "pronto"; mesa: Mesa };
@@ -23,7 +22,7 @@ export function ArquivoFatiado({ calc }: { calc: Calculator }) {
   const usar = (mesa: Mesa) => {
     calc.applySliced(mesa);
     setEstado({ tipo: "pronto", mesa });
-    track("arquivo_fatiado", { cores: mesa.filamentos.length });
+    track("arquivo_fatiado");
   };
   const abrir = async (arquivo: File | undefined) => {
     if (input.current) input.current.value = "";
@@ -65,8 +64,7 @@ export function ArquivoFatiado({ calc }: { calc: Calculator }) {
       {estado.tipo === "erro" && <p className="error-text mt-2" role="alert">{estado.texto}</p>}
       {estado.tipo === "pronto" && (
         <p className="hint mt-1">
-          {estado.mesa.filamentos.length === 0 ? t("Esse fatiador não grava o peso: preencha o peso à mão.")
-            : estado.mesa.filamentos.length > 1 ? t("A purga da troca de cor já está nesse peso. Confira o preço de cada cor.")
+          {!estado.mesa.gramas ? t("Esse fatiador não grava o peso: preencha o peso à mão.")
             : t("Confira a impressora e o filamento: eles não mudam com o arquivo.")}
         </p>
       )}
