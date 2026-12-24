@@ -132,6 +132,7 @@ export const calculo: Traducoes = {
   "310W · Multicolor com ACE Pro": ["310W · Multicor com ACE Pro", "310W · Multicolor con ACE Pro", "310W · Multicolor with ACE Pro"],
   "270W · Câmara fechada, multicolor": ["270W · Câmara fechada, multicor", "270W · Cámara cerrada, multicolor", "270W · Enclosed chamber, multicolor"],
   "195W · CoreXY compacta": ["195W · CoreXY compacta", "195W · CoreXY compacta", "195W · Compact CoreXY"],
+  "230W · Multicolor com 4 cabeças de impressão": ["230W · Multicolor com 4 cabeças de impressão", "230W · Multicolor con 4 cabezales de impresión", "230W · Multicolor with 4 toolheads"],
   // várias cores e arredondamento
   "Arredondamento": ["Arredondamento", "Redondeo", "Rounding"],
 };

@@ -52,6 +52,7 @@ describe("motor de cálculo", () => {
       "ac-kobra3": 205,
       "ac-kobra-s1": 180,
       "ff-ad5m": 130,
+      "sm-u1": 151,
     };
     for (const p of PRINTERS) expect(p.power, p.id).toBe(Math.ceil((medias[p.id] * 1.5) / 5) * 5);
     // o texto da lista mostra a mesma potência que entra na conta

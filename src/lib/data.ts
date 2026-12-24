@@ -46,6 +46,8 @@ export const PRINTERS: Printer[] = [
 
   { id: "ff-ad5m",     brand: "Flashforge", name: "Flashforge Adventurer 5M",     power: 195, desc: "195W · CoreXY compacta",          avgPurchasePrice: 2500, avgLifespanHours: 7000 },
 
+  { id: "sm-u1",       brand: "Snapmaker", name: "Snapmaker U1", power: 230, desc: "230W · Multicolor com 4 cabeças de impressão", avgPurchasePrice: 10000, avgLifespanHours: 10000 },
+
 ];
 
 // "Outra impressora": potência (e, opcionalmente, o preço pago) informados
