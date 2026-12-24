@@ -36,6 +36,7 @@ export const PRINTERS: Printer[] = [
   { id: "cr-k1c",          brand: "Creality", name: "Creality K1C",           power: 220,  desc: "220W · Câmara fechada, bico endurecido",       avgPurchasePrice: 3500, avgLifespanHours: 8000 },
   { id: "cr-k1-max",       brand: "Creality", name: "Creality K1 Max",        power: 265, desc: "265W · Grande formato, câmara fechada",       avgPurchasePrice: 5500, avgLifespanHours: 8000 },
   { id: "cr-k2-plus",      brand: "Creality", name: "Creality K2 Plus Combo", power: 375, desc: "375W · Grande formato, multicolor com CFS",   avgPurchasePrice: 9500, avgLifespanHours: 10000 },
+  { id: "cr-sparkx-i7", brand: "Creality", name: "Creality SPARKX i7 Combo", power: 195, desc: "195W · Multicolor com 4 cores", avgPurchasePrice: 4200, avgLifespanHours: 8000 },
 
   { id: "el-centauri",     brand: "Elegoo", name: "Elegoo Centauri Carbon", power: 240, desc: "240W · CoreXY, câmara fechada",                avgPurchasePrice: 2700, avgLifespanHours: 8000 },
   { id: "el-centauri2", brand: "Elegoo", name: "Elegoo Centauri Carbon 2 Combo", power: 185, desc: "185W · Câmara fechada, multicolor com CANVAS", avgPurchasePrice: 4500, avgLifespanHours: 8000 },

@@ -47,6 +47,7 @@ describe("motor de cálculo", () => {
       "cr-k1c": 144,
       "cr-k1-max": 175,
       "cr-k2-plus": 249,
+      "cr-sparkx-i7": 130,
       "el-centauri": 160,
       "el-centauri2": 123,
       "pr-mk4s": 80,

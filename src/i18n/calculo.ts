@@ -134,6 +134,7 @@ export const calculo: Traducoes = {
   "195W · CoreXY compacta": ["195W · CoreXY compacta", "195W · CoreXY compacta", "195W · Compact CoreXY"],
   "175W · CoreXY, multicolor com 4 cores": ["175W · CoreXY, multicor com 4 cores", "175W · CoreXY, multicolor con 4 colores", "175W · CoreXY, multicolor with 4 colors"],
   "190W · Multicolor com 4 cores": ["190W · Multicor com 4 cores", "190W · Multicolor con 4 colores", "190W · Multicolor with 4 colors"],
+  "195W · Multicolor com 4 cores": ["195W · Multicor com 4 cores", "195W · Multicolor con 4 colores", "195W · Multicolor with 4 colors"],
   "185W · Câmara fechada, multicolor com CANVAS": ["185W · Câmara fechada, multicor com CANVAS", "185W · Cámara cerrada, multicolor con CANVAS", "185W · Enclosed chamber, multicolor with CANVAS"],
   "145W · Sem AMS, uma cor por vez": ["145W · Sem AMS, uma cor de cada vez", "145W · Sin AMS, un color a la vez", "145W · Without AMS, one color at a time"],
   "230W · Multicolor com 4 cabeças de impressão": ["230W · Multicolor com 4 cabeças de impressão", "230W · Multicolor con 4 cabezales de impresión", "230W · Multicolor with 4 toolheads"],
