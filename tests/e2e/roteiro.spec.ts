@@ -641,3 +641,41 @@ test("layout: seções alinhadas entre si e cartões da mesma linha com a mesma 
     return [...linhas.values()].every((alturas) => alturas.size === 1);
   })).toBe(true);
 });
+
+test("buscar impressora com o teclado aberto: o campo não foge e o resultado fica à vista", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "o teclado na tela só existe no celular");
+  await page.goto("./");
+  for (const [abrir, busca, texto] of [["#printerSelect", "Buscar impressora", "snapmaker"], ["#materialSelect", "Buscar filamento", "petg"]]) {
+    await page.locator(abrir).click();
+    const campo = page.getByRole("searchbox", { name: busca });
+    await campo.click();
+    await page.waitForTimeout(600);
+    const antes = (await campo.boundingBox())!;
+    // o teclado encolhe só a área visível (visualViewport), como no iPhone e no Android
+    const visivel = await page.evaluate(() => {
+      const altura = window.innerHeight - (window.innerHeight < 600 ? 290 : 336); // teclado do iPhone SE é menor
+      Object.defineProperty(window.visualViewport!, "height", { configurable: true, get: () => altura });
+      window.visualViewport!.dispatchEvent(new Event("resize"));
+      return altura;
+    });
+    await campo.fill(texto);
+    await page.waitForTimeout(400);
+    const depois = (await campo.boundingBox())!;
+    // no celular pequeno a explicação some e o campo sobe um pouco; descer, nunca
+    expect(depois.y).toBeLessThanOrEqual(antes.y + 1);
+    expect(depois.y).toBeGreaterThan(0);
+    const item = (await page.getByRole("dialog").locator("li button").first().boundingBox())!;
+    expect(item.y + item.height).toBeLessThanOrEqual(visivel + 2);
+    // "Outra impressora" e o último resultado continuam alcançáveis acima do teclado
+    const ultimo = page.getByRole("dialog").getByRole("button").last();
+    await ultimo.scrollIntoViewIfNeeded();
+    const fim = (await ultimo.boundingBox())!;
+    expect(fim.y + fim.height).toBeLessThanOrEqual(visivel);
+    // teclado fechado: a janela volta para o rodapé
+    await page.evaluate(() => { delete (window.visualViewport as unknown as Record<string, unknown>).height; window.visualViewport!.dispatchEvent(new Event("resize")); });
+    const janela = (await page.getByRole("dialog").boundingBox())!;
+    expect(Math.abs(janela.y + janela.height - (await page.evaluate(() => window.innerHeight)))).toBeLessThanOrEqual(1);
+    await page.getByRole("dialog").getByRole("button", { name: "Fechar" }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+});

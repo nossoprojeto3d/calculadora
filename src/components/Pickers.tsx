@@ -52,7 +52,7 @@ export function PrinterPicker({ value, customPower, onChange }: {
         <CaretDown size={18} className="shrink-0 text-ink-3" aria-hidden="true" />
       </button>
 
-      <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }} title={t("Escolha a impressora")}
+      <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }} title={t("Escolha a impressora")} busca
         description={t("A energia é calculada com folga, acima do consumo médio, para você não ter prejuízo.")}>
         <div className="sticky top-0 z-10 -mx-1 bg-surface px-1 pb-3">
           <label className="field-box">
@@ -153,7 +153,7 @@ export function MaterialPicker({ value, onChange, error }: { value: string; onCh
       </button>
       {error && <p id="materialSelect-error" className="error-text" role="alert">{error}</p>}
 
-      <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }} title={t("Escolha o filamento")}
+      <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }} title={t("Escolha o filamento")} busca
         description={t("O preço do kg vem com a média do mercado. Dá pra ajustar depois.")}>
         <div className="sticky top-0 z-10 -mx-1 bg-surface px-1 pb-3">
           <label className="field-box">

@@ -1,5 +1,5 @@
 /* Componentes base da interface: campo, interruptor, seção, gaveta e preço animado. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
 import { Drawer } from "vaul";
 import { X } from "@phosphor-icons/react";
@@ -106,23 +106,55 @@ export function Section({ id, title, children }: { id: string; title: string; ch
   );
 }
 
+/** Teclado do celular: ele cobre a página sem encolher o que é `fixed`. `altura` é o quanto cobre;
+    `base` desconta o que o iPhone rolou a tela para mostrar o campo. */
+function useTeclado(ativo: boolean) {
+  const [teclado, setTeclado] = useState({ altura: 0, base: 0 });
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv || !ativo) return;
+    const medir = () => {
+      const coberto = Math.round(window.innerHeight - vv.height);
+      // menos de 150px é a barra do navegador; com zoom, a área menor não é teclado
+      const altura = coberto > 150 && vv.scale < 1.01 ? coberto : 0;
+      const base = altura ? Math.max(0, Math.round(altura - vv.offsetTop)) : 0;
+      setTeclado((t) => (t.altura === altura && t.base === base ? t : { altura, base }));
+    };
+    medir();
+    vv.addEventListener("resize", medir);
+    vv.addEventListener("scroll", medir);
+    return () => {
+      vv.removeEventListener("resize", medir);
+      vv.removeEventListener("scroll", medir);
+      setTeclado({ altura: 0, base: 0 });
+    };
+  }, [ativo]);
+  return teclado;
+}
+
 // ---------------------------------------------------------
 // GAVETA: de baixo no celular, da direita no computador
 // ---------------------------------------------------------
-export function Sheet({ open, onOpenChange, title, description, children, footer }: {
+export function Sheet({ open, onOpenChange, title, description, children, footer, busca }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode;
+  /** lista com busca: altura fixa no celular, para a janela não encolher enquanto a pessoa digita */
+  busca?: boolean;
 }) {
   const desktop = useIsDesktop();
+  const teclado = useTeclado(open && !desktop);
+  // celular pequeno digitando: a explicação sai para o resultado caber acima do teclado
+  const apertado = teclado.altura > 0 && window.innerHeight - teclado.altura < 360;
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} direction={desktop ? "right" : "bottom"} repositionInputs={false}>
       <Drawer.Portal>
         <Drawer.Overlay className="sheet-overlay" />
-        <Drawer.Content className={`sheet-content ${desktop ? "sheet-right" : "sheet-bottom"}`} aria-describedby={undefined}>
+        <Drawer.Content className={`sheet-content ${desktop ? "sheet-right" : "sheet-bottom"}`} data-busca={busca || undefined}
+          style={{ "--teclado": `${teclado.altura}px`, "--teclado-base": `${teclado.base}px` } as CSSProperties} aria-describedby={undefined}>
           {!desktop && <div className="sheet-handle" aria-hidden="true" />}
           <div className="flex items-start gap-3 px-5 pb-3 pt-3 sm:px-6 sm:pt-5">
             <div className="min-w-0 flex-1">
               <Drawer.Title className="text-[19px] font-semibold tracking-[-0.015em]">{title}</Drawer.Title>
-              {description && <Drawer.Description className="hint mt-1">{description}</Drawer.Description>}
+              {description && !apertado && <Drawer.Description className="hint mt-1">{description}</Drawer.Description>}
             </div>
             <Drawer.Close className="icon-btn -mr-2 -mt-1" aria-label={t("Fechar")}>
               <X size={20} />

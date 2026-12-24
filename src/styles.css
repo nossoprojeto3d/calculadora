@@ -494,11 +494,12 @@
   .sheet-bottom {
     left: 0;
     right: 0;
-    bottom: 0;
-    max-height: 92dvh;
+    bottom: var(--teclado-base, 0px);
+    max-height: calc(92dvh - var(--teclado, 0px));
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -20px 60px -20px rgb(var(--shadow-tint) / 0.6);
   }
+  .sheet-bottom[data-busca] { height: 92dvh; }
   .sheet-right {
     top: 12px;
     right: 12px;
