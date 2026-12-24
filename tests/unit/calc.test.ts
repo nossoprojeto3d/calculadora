@@ -33,6 +33,7 @@ describe("motor de cálculo", () => {
     // consumo médio em PLA (W); as fontes estão no CLAUDE.md
     const medias: Record<string, number> = {
       "a1-combo": 95,
+      "a1": 95,
       "a1-mini": 80,
       "a2l": 145,
       "p1p": 110,
@@ -47,11 +48,14 @@ describe("motor de cálculo", () => {
       "cr-k1-max": 175,
       "cr-k2-plus": 249,
       "el-centauri": 160,
+      "el-centauri2": 123,
       "pr-mk4s": 80,
       "pr-core-one": 90,
       "ac-kobra3": 205,
       "ac-kobra-s1": 180,
+      "ac-kobra-x": 125,
       "ff-ad5m": 130,
+      "ff-ad5x": 115,
       "sm-u1": 151,
     };
     for (const p of PRINTERS) expect(p.power, p.id).toBe(Math.ceil((medias[p.id] * 1.5) / 5) * 5);

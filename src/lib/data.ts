@@ -21,6 +21,7 @@ export interface Printer {
 
 export const PRINTERS: Printer[] = [
   { id: "a1-combo",   brand: "Bambu Lab", name: "Bambu Lab A1 Combo",   power: 145,  desc: "145W · Multicolor com AMS",                avgPurchasePrice: 4400,  avgLifespanHours: 8000 },
+  { id: "a1", brand: "Bambu Lab", name: "Bambu Lab A1", power: 145, desc: "145W · Sem AMS, uma cor por vez", avgPurchasePrice: 3500, avgLifespanHours: 8000 },
   { id: "a1-mini",    brand: "Bambu Lab", name: "Bambu Lab A1 Mini",    power: 120,  desc: "120W · Compacta, ideal para peças pequenas", avgPurchasePrice: 2900,  avgLifespanHours: 8000 },
   { id: "a2l",        brand: "Bambu Lab", name: "Bambu Lab A2L",        power: 220, desc: "220W · Grande formato, estrutura aberta com kit de corte opcional", avgPurchasePrice: 5500,  avgLifespanHours: 8500 },
   { id: "p1p",        brand: "Bambu Lab", name: "Bambu Lab P1P",        power: 165,  desc: "165W · Estrutura aberta, alta velocidade",  avgPurchasePrice: 4800,  avgLifespanHours: 10000 },
@@ -37,14 +38,17 @@ export const PRINTERS: Printer[] = [
   { id: "cr-k2-plus",      brand: "Creality", name: "Creality K2 Plus Combo", power: 375, desc: "375W · Grande formato, multicolor com CFS",   avgPurchasePrice: 9500, avgLifespanHours: 10000 },
 
   { id: "el-centauri",     brand: "Elegoo", name: "Elegoo Centauri Carbon", power: 240, desc: "240W · CoreXY, câmara fechada",                avgPurchasePrice: 2700, avgLifespanHours: 8000 },
+  { id: "el-centauri2", brand: "Elegoo", name: "Elegoo Centauri Carbon 2 Combo", power: 185, desc: "185W · Câmara fechada, multicolor com CANVAS", avgPurchasePrice: 4500, avgLifespanHours: 8000 },
 
   { id: "pr-mk4s",     brand: "Prusa", name: "Prusa MK4S",     power: 120, desc: "120W · Referência em confiabilidade",  avgPurchasePrice: 7500,  avgLifespanHours: 12000 },
   { id: "pr-core-one", brand: "Prusa", name: "Prusa CORE One", power: 135, desc: "135W · CoreXY, câmara fechada",        avgPurchasePrice: 10500, avgLifespanHours: 12000 },
 
   { id: "ac-kobra3",   brand: "Anycubic", name: "Anycubic Kobra 3 Combo",  power: 310, desc: "310W · Multicolor com ACE Pro",       avgPurchasePrice: 3300, avgLifespanHours: 7000 },
   { id: "ac-kobra-s1", brand: "Anycubic", name: "Anycubic Kobra S1 Combo", power: 270, desc: "270W · Câmara fechada, multicolor",   avgPurchasePrice: 4500, avgLifespanHours: 8000 },
+  { id: "ac-kobra-x", brand: "Anycubic", name: "Anycubic Kobra X", power: 190, desc: "190W · Multicolor com 4 cores", avgPurchasePrice: 3400, avgLifespanHours: 7000 },
 
   { id: "ff-ad5m",     brand: "Flashforge", name: "Flashforge Adventurer 5M",     power: 195, desc: "195W · CoreXY compacta",          avgPurchasePrice: 2500, avgLifespanHours: 7000 },
+  { id: "ff-ad5x", brand: "Flashforge", name: "Flashforge AD5X", power: 175, desc: "175W · CoreXY, multicolor com 4 cores", avgPurchasePrice: 3400, avgLifespanHours: 7000 },
 
   { id: "sm-u1",       brand: "Snapmaker", name: "Snapmaker U1", power: 230, desc: "230W · Multicolor com 4 cabeças de impressão", avgPurchasePrice: 10000, avgLifespanHours: 10000 },
 
