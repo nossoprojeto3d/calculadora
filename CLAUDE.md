@@ -113,7 +113,7 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 7. WhatsApp: confira o `href` e os emojis no texto com `evaluate_script`, sem clicar.
 8. PDF: clicar gera o arquivo.
 9. Em 375px, nenhum campo dá zoom e não há rolagem horizontal.
-10. "Compartilhar orçamento": "Mim (completo)" é o padrão e é igual à V3; "Cliente" não mostra custos, lucro nem taxas e leva nome do cliente, prazo, validade, observações, os dados/logo da loja e a foto da peça (só no PDF; a foto fica só na memória da página, não no `localStorage`).
+10. "Compartilhar orçamento": "Eu (completo)" é o padrão e é igual à V3; "Cliente" não mostra custos, lucro nem taxas e leva nome do cliente, prazo, validade, observações, os dados/logo da loja e a foto da peça (só no PDF; a foto fica só na memória da página, não no `localStorage`).
 11. No computador, a coluna da direita (modo + orçamento) fica fixa e cabe na tela; ela compacta em até 3 níveis (`data-density`) conforme o conteúdo cresce.
 12. Profissional: ligar um custo e deixar vazio mantém o preço (sem esse custo), mostra "Falta preencher" e bloqueia WhatsApp/Copiar/PDF/Salvar; "Calcular" marca o campo em vermelho.
 13. Calculadoras de apoio (computador): os dois botões do cabeçalho começam desligados; cada um liga a sua; conta simples e soma de horas funcionam; o formulário segue usável com elas abertas. No celular os botões não aparecem.

@@ -201,7 +201,7 @@ test("6b. abre orçamentos salvos pela V3", async ({ page }) => {
 test("7. WhatsApp: link e emojis no texto (versão completa)", async ({ page }) => {
   await page.goto("./");
   await fillBasic(page);
-  await page.getByRole("radio", { name: "Mim (completo)" }).click();
+  await page.getByRole("radio", { name: "Eu (completo)" }).click();
   const href = await page.getByRole("link", { name: "Enviar no WhatsApp" }).getAttribute("href");
   expect(href).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?text=/);
   // o real usa espaço não separável depois do "R$", como na V3
@@ -251,8 +251,8 @@ test("validação: Calcular mostra o que falta e leva até o campo", async ({ pa
 test("10. orçamento para o cliente: sem custos e com os dados da loja", async ({ page }) => {
   await page.goto("./");
   await fillBasic(page);
-  // começa na versão completa (Mim); ao escolher Cliente, aparece o lembrete da loja
-  await expect(page.getByRole("radio", { name: "Mim (completo)" })).toHaveAttribute("aria-checked", "true");
+  // começa na versão completa (Eu); ao escolher Cliente, aparece o lembrete da loja
+  await expect(page.getByRole("radio", { name: "Eu (completo)" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("radio", { name: "Cliente", exact: true }).click();
   await expect(page.getByText("Coloque o nome e o logo da sua loja")).toBeVisible();
 

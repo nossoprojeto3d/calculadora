@@ -160,7 +160,7 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
             <div className="versoes" role="radiogroup" aria-labelledby="versoes-titulo">
               {(["cliente", "completo"] as const).map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={version === v} onClick={() => setVersion(v)}>
-                  {v === "cliente" ? t("Cliente") : t("Mim (completo)")}
+                  {v === "cliente" ? t("Cliente") : t("Eu (completo)")}
                 </button>
               ))}
             </div>

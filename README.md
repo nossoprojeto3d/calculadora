@@ -114,7 +114,7 @@ No painel do orçamento, "Compartilhar orçamento com:" escolhe o que WhatsApp, 
   entrega, validade, observações e a assinatura da loja (nome, contatos e logo
   no PDF). Nunca mostra custos, lucro ou taxas. Os dados do cliente ficam na
   seção recolhida "Dados para o cliente".
-- **Mim (completo)** (padrão): todos os custos e o lucro, igual à V3.
+- **Eu (completo)** (padrão): todos os custos e o lucro, igual à V3.
 
 ## O que fica salvo no aparelho (localStorage)
 

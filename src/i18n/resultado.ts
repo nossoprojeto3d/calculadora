@@ -29,7 +29,7 @@ export const resultado: Traducoes = {
   "Preencher": ["Preencher", "Completar", "Fill in"],
   "Quem vai receber o orçamento?": ["Quem vai receber o orçamento?", "¿Quién va a recibir el presupuesto?", "Who is the quote for?"],
   "Cliente": ["Cliente", "Cliente", "Client"],
-  "Mim (completo)": ["Mim (completo)", "Yo (completo)", "Me (full)"],
+  "Eu (completo)": ["Eu (completo)", "Yo (completo)", "Me (full)"],
   "Coloque o nome e o logo da sua loja no orçamento.": ["Coloque o nome e o logótipo da sua loja no orçamento.", "Pon el nombre y el logo de tu tienda en el presupuesto.", "Add your store name and logo to the quote."],
   "Configurar": ["Configurar", "Configurar", "Set up"],
   "Enviar ao cliente": ["Enviar ao cliente", "Enviar al cliente", "Send to client"],
