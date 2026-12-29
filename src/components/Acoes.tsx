@@ -66,12 +66,13 @@ export function useCompartilhar(calc: Calculator) {
 export type Compartilhar = ReturnType<typeof useCompartilhar>;
 
 export function Acoes({ calc, share }: { calc: Calculator; share: Compartilhar }) {
-  const { budgetId, saveBudget } = calc;
-  const { ready, forClient, copied, copy, pdfState, pdf, href } = share;
+  const { state, budgetId, saveBudget } = calc;
+  const { ready, version, forClient, copied, copy, pdfState, pdf, href } = share;
   return (
     <>
       <div className="acoes">
         <a className="btn btn-primary rp-btn" href={href} target="_blank" rel="noopener noreferrer" role="link"
+          data-evento="clique_whatsapp" data-link="orcamento" data-modo={state.mode} data-versao={version}
           aria-disabled={!ready} onClick={() => saveBudget({ silent: true })}>
           <WhatsappLogo size={20} weight="fill" aria-hidden="true" />
           {forClient ? t("Enviar ao cliente") : t("Enviar no WhatsApp")}
@@ -84,7 +85,7 @@ export function Acoes({ calc, share }: { calc: Calculator; share: Compartilhar }
           aria-label={pdfState === "busy" ? t("Gerando PDF") : "PDF"} title={t("Baixar PDF")}>
           <FilePdf size={19} aria-hidden="true" />
         </button>
-        <button type="button" className="btn btn-secondary rp-btn" disabled={!ready} onClick={() => saveBudget()}
+        <button type="button" className="btn btn-secondary rp-btn" disabled={!ready} onClick={() => { track("orcamento_salvo", { modo: state.mode }); saveBudget(); }}
           aria-label={budgetId ? t("Salvo") : t("Salvar")} title={budgetId ? t("Salvo em Meus orçamentos") : t("Salvar em Meus orçamentos")}>
           <BookmarkSimple size={19} weight={budgetId ? "fill" : "regular"} className={budgetId ? "text-accent-text" : undefined} aria-hidden="true" />
         </button>

@@ -7,6 +7,7 @@ import {
   getMeliAdTypeRate, getMeliShipping, proFieldId, proToggleId, simboloMoeda,
 } from "../lib/calc";
 import { t } from "../lib/i18n";
+import { track } from "../lib/storage";
 import type { Calculator } from "../lib/useCalculator";
 import { InputField } from "./ui";
 
@@ -23,7 +24,7 @@ export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSet
       <div className="flex flex-wrap gap-2">
         {PRO_COSTS.map((cost) => (
           <button key={cost.id} id={proToggleId(cost.id)} type="button" role="switch" aria-checked={isOn(cost)} aria-label={t(cost.label)}
-            className="chip" onClick={() => toggle(cost.id, !isOn(cost))}>
+            className="chip" onClick={() => { if (!isOn(cost)) track("custo_ligado", { opcao: cost.id }); toggle(cost.id, !isOn(cost)); }}>
             {t(cost.label)}{isOn(cost) && shown(cost) && <strong className="num font-semibold">{shown(cost)}</strong>}
           </button>
         ))}

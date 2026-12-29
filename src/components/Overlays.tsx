@@ -66,7 +66,7 @@ export function SupportDialog({ open, onOpenChange, instagram }: { open: boolean
         {t("Ela é 100% gratuita, feita com carinho pra comunidade 3D. Se quiser apoiar, siga a gente no Instagram.")}
       </p>
       <div className="mt-6 flex flex-col gap-2">
-        <a className="btn btn-primary" href={instagram} target="_blank" rel="noopener noreferrer" onClick={() => onOpenChange(false)}>
+        <a className="btn btn-primary" href={instagram} data-link="apoio" target="_blank" rel="noopener noreferrer" onClick={() => onOpenChange(false)}>
           <InstagramLogo size={19} weight="bold" aria-hidden="true" />{t("Seguir @nossoprojeto3d")}
         </a>
         <button type="button" className="btn min-h-[44px] text-ink-3 hover:text-ink" onClick={() => onOpenChange(false)}>{t("Agora não")}</button>

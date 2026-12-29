@@ -10,7 +10,7 @@ import {
   Lightning, Printer, Storefront, Timer, Trash, TrendUp, Warning,
 } from "@phosphor-icons/react";
 import { IDIOMAS, t, type Idioma } from "../lib/i18n";
-import { readLogoFile } from "../lib/storage";
+import { readLogoFile, track } from "../lib/storage";
 import { PRINTERS, RETIRED_PRINTERS } from "../lib/data";
 import { MOEDAS, defaultStoreSettings, sanitizeDecimal, simboloMoeda, type StoreSettings } from "../lib/calc";
 import type { Calculator } from "../lib/useCalculator";
@@ -84,7 +84,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
   const fechar = (o: boolean) => {
     if (!o) {
       gravar();
-      if (mudou.current) calc.showToast(t("Configurações salvas."));
+      if (mudou.current) { track("configuracoes_salvas"); calc.showToast(t("Configurações salvas.")); }
     }
     onOpenChange(o);
   };
@@ -229,13 +229,13 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
     ),
     moeda: (
       <div className="flex flex-col gap-3">
-        <Opcoes valor={draft.currency} onEscolher={(v) => { escolher("currency", v as StoreSettings["currency"]); setTela("inicio"); }}
+        <Opcoes valor={draft.currency} onEscolher={(v) => { if (v !== draft.currency) track("moeda_alterada", { opcao: v }); escolher("currency", v as StoreSettings["currency"]); setTela("inicio"); }}
           grupos={[{ opcoes: MOEDAS.map((m) => ({ id: m.id, nome: t(m.nome), marca: m.simbolo })) }]} />
         <p className="hint px-1">{t("Muda o símbolo nos valores, no WhatsApp e no PDF. Não converte: digite os preços na moeda escolhida.")}</p>
       </div>
     ),
     tema: (
-      <Opcoes valor={theme} onEscolher={(v) => { onTheme(v as Theme); setTela("inicio"); }}
+      <Opcoes valor={theme} onEscolher={(v) => { if (v !== theme) track("tema_alterado", { opcao: v }); onTheme(v as Theme); setTela("inicio"); }}
         grupos={[{ opcoes: temas.map(([id, nome]) => ({ id, nome })) }]} />
     ),
   };

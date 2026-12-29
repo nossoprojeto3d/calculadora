@@ -164,5 +164,6 @@ export function formatSavedDate(timestamp: number) {
 /** Evento de uso (medicao.js). Nunca envia preços nem textos digitados. */
 export function track(event: string, params?: Record<string, string | number | boolean>) {
   const w = window as unknown as { np3dTrack?: (e: string, p?: object) => void };
-  if (w.np3dTrack) w.np3dTrack(event, params);
+  // `pagina` separa os projetos no Analytics (os links já mandam sozinhos)
+  if (w.np3dTrack) w.np3dTrack(event, { ...params, pagina: "calculadora" });
 }

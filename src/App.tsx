@@ -102,7 +102,7 @@ function useInstall() {
 
   useEffect(() => {
     const onPrompt = (e: Event) => { e.preventDefault(); setPrompt(e as BeforeInstallPromptEvent); };
-    const onInstalled = () => { setInstalled(true); setPrompt(null); };
+    const onInstalled = () => { track("app_instalado"); setInstalled(true); setPrompt(null); };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
@@ -112,7 +112,9 @@ function useInstall() {
   }, []);
 
   const canInstall = !standalone && !installed && (isIOS || !!prompt);
-  const install = async () => {
+  /** `local`: de qual botão veio (só para a medição) */
+  const install = async (local: string) => {
+    track("instalar_app", { local });
     if (isIOS) { setIosOpen(true); return; }
     if (!prompt) return;
     prompt.prompt();
@@ -138,8 +140,11 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpenState] = useState(false);
   const [settingsInicio, setSettingsInicio] = useState<TelaConfig>("inicio");
-  /** abre a engrenagem (na tela principal ou direto numa subtela, ex.: "loja") */
-  const setSettingsOpen = (o: boolean, tela: TelaConfig = "inicio") => { setSettingsInicio(tela); setSettingsOpenState(o); if (o) dica.dispensar(); };
+  /** abre a engrenagem (na tela principal ou direto numa subtela, ex.: "loja"); `local` é de onde veio o toque, para a medição */
+  const abrirConfig = (local: string, tela: TelaConfig = "inicio") => {
+    track("configuracoes_abertas", { local });
+    setSettingsInicio(tela); setSettingsOpenState(true); dica.dispensar();
+  };
   const dica = useDicaConfig();
   const [supportOpen, setSupportOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(() => read(KEYS.installDismissed) === "1");
@@ -201,6 +206,7 @@ export default function App() {
   };
 
   const onClear = () => {
+    track("orcamento_novo", { modo: state.mode });
     calc.clearAll();
     document.getElementById("calculadora")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
@@ -241,13 +247,13 @@ export default function App() {
   const footer = (
     <footer className="mt-16 flex lg:mt-12 lg:pb-4 flex-col items-center gap-5 border-t border-line pt-8 text-center">
       <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14.5px] font-medium text-ink-2" aria-label={t("Outros projetos")}>
-        <a className="inline-flex min-h-[40px] items-center gap-1 hover:text-ink" href="https://nossoprojeto3d.com.br/" target="_blank" rel="noopener noreferrer">
+        <a className="inline-flex min-h-[40px] items-center gap-1 hover:text-ink" href="https://nossoprojeto3d.com.br/" data-link="rodape" target="_blank" rel="noopener noreferrer">
           {t("Nosso site")} <ArrowUpRight size={14} aria-hidden="true" />
         </a>
-        <a className="inline-flex min-h-[40px] items-center gap-1 hover:text-ink" href="https://nossoprojeto3d.com.br/catalogo/" target="_blank" rel="noopener noreferrer">
+        <a className="inline-flex min-h-[40px] items-center gap-1 hover:text-ink" href="https://nossoprojeto3d.com.br/catalogo/" data-link="rodape" target="_blank" rel="noopener noreferrer">
           {t("Catálogo")} <ArrowUpRight size={14} aria-hidden="true" />
         </a>
-        <a className="inline-flex min-h-[40px] items-center gap-1.5 hover:text-ink" href={`https://www.instagram.com/${instagramHandle}`} target="_blank" rel="noopener noreferrer">
+        <a className="inline-flex min-h-[40px] items-center gap-1.5 hover:text-ink" href={`https://www.instagram.com/${instagramHandle}`} data-link="rodape" target="_blank" rel="noopener noreferrer">
           <InstagramLogo size={17} aria-hidden="true" />@{instagramHandle}
         </a>
       </nav>
@@ -276,15 +282,15 @@ export default function App() {
             </span>
           </a>
           {install.canInstall && desktop && (
-            <button type="button" className="btn btn-secondary min-h-[40px] gap-2 px-4 text-[14px]" onClick={install.install}>
+            <button type="button" className="btn btn-secondary min-h-[40px] gap-2 px-4 text-[14px]" onClick={() => install.install("topo")}>
               <DownloadSimple size={17} aria-hidden="true" />{t("Instalar app")}
             </button>
           )}
-          {desktop && <BotoesMiniCalc abertas={miniCalcs} alternar={q => setMiniCalcs(a => ({ ...a, [q]: !a[q] }))} />}
+          {desktop && <BotoesMiniCalc abertas={miniCalcs} alternar={q => { if (!miniCalcs[q]) track("mini_calculadora", { opcao: q }); setMiniCalcs(a => ({ ...a, [q]: !a[q] })); }} />}
           {/* idioma e moeda: no computador ficam aqui; no celular, nas Configurações */}
           {desktop && <SeletorIdioma idioma={idioma} onIdioma={trocarIdioma} />}
-          {desktop && <SeletorMoeda moeda={settings.currency} onMoeda={(m) => calc.updateSettings({ ...settings, currency: m })} />}
-          <button type="button" className="icon-btn" aria-label={t("Meus orçamentos")} title={t("Meus orçamentos")} onClick={() => setHistoryOpen(true)}>
+          {desktop && <SeletorMoeda moeda={settings.currency} onMoeda={(m) => { track("moeda_alterada", { opcao: m }); calc.updateSettings({ ...settings, currency: m }); }} />}
+          <button type="button" className="icon-btn" aria-label={t("Meus orçamentos")} title={t("Meus orçamentos")} onClick={() => { track("orcamentos_abertos"); setHistoryOpen(true); }}>
             <ClockCounterClockwise size={21} />
             {calc.history.length > 0 && (
               <span className="num absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-ink">
@@ -292,10 +298,10 @@ export default function App() {
               </span>
             )}
           </button>
-          <button type="button" className="icon-btn" aria-label={t("Configurações")} title={t("Configurações")} onClick={() => setSettingsOpen(true)}>
+          <button type="button" className="icon-btn" aria-label={t("Configurações")} title={t("Configurações")} onClick={() => abrirConfig("engrenagem")}>
             <GearSix size={21} />
           </button>
-          {dica.visivel && !historyOpen && !supportOpen && <DicaConfig onAbrir={() => setSettingsOpen(true)} onFechar={dica.dispensar} onFora={dica.esconder} />}
+          {dica.visivel && !historyOpen && !supportOpen && <DicaConfig onAbrir={() => abrirConfig("dica")} onFechar={dica.dispensar} onFora={dica.esconder} />}
         </div>
       </header>
 
@@ -307,7 +313,7 @@ export default function App() {
             <div className="mx-auto flex max-w-[1180px] items-center gap-2 px-4 pt-3">
               <div className="flex flex-1 items-center gap-2 rounded-full bg-surface-2 py-1 pl-4 pr-1 text-[14px]" style={{ boxShadow: "inset 0 0 0 1px var(--line)" }}>
                 <span className="flex-1 text-ink-2">{t("Tenha a calculadora como app")}</span>
-                <button type="button" className="min-h-[36px] rounded-full px-3 font-semibold text-accent-text" onClick={install.install}>{t("Instalar")}</button>
+                <button type="button" className="min-h-[36px] rounded-full px-3 font-semibold text-accent-text" onClick={() => install.install("aviso")}>{t("Instalar")}</button>
                 <button type="button" className="icon-btn size-9" aria-label={t("Fechar aviso")}
                   onClick={() => { setBannerDismissed(true); write(KEYS.installDismissed, "1"); }}>
                   <X size={15} />
@@ -324,7 +330,7 @@ export default function App() {
               No celular vem primeiro. No computador, coluna fixa com a altura
               da tela: a etiqueta fica sempre visível e só o formulário rola. */}
           <aside className="min-w-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px] lg:sticky lg:top-[72px] lg:order-2 lg:flex lg:h-[calc(100dvh-88px)] lg:flex-col lg:gap-3 lg:self-start">
-            <ResultPanel calc={calc} share={share} onJumpTo={jumpTo} onOpenSettings={() => setSettingsOpen(true, "loja")} onExample={onExample} />
+            <ResultPanel calc={calc} share={share} onJumpTo={jumpTo} onOpenSettings={() => abrirConfig("orcamento", "loja")} onExample={onExample} />
             {desktop && <ConvitesColuna className="rp-hide3" />}
           </aside>
 
@@ -417,7 +423,7 @@ export default function App() {
                   exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
                   <Section id="secao-pro" title={t("Custos do negócio")}>
                     <p className="hint -mt-3">{t("Ligue só o que faz parte do seu custo. O que estiver desligado não entra na conta.")}</p>
-                    <ProCosts calc={calc} onOpenSettings={() => setSettingsOpen(true)} />
+                    <ProCosts calc={calc} onOpenSettings={() => abrirConfig("custos")} />
                   </Section>
                 </m.div>
               )}
@@ -486,9 +492,9 @@ export default function App() {
 
       <HistorySheet calc={calc} open={historyOpen} onOpenChange={setHistoryOpen}
         onOpened={() => document.getElementById("calculadora")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })} />
-      <SettingsSheet calc={calc} open={settingsOpen} onOpenChange={(o) => setSettingsOpen(o)} inicio={settingsInicio} theme={theme} onTheme={setTheme}
+      <SettingsSheet calc={calc} open={settingsOpen} onOpenChange={setSettingsOpenState} inicio={settingsInicio} theme={theme} onTheme={setTheme}
         idioma={idioma} onIdioma={trocarIdioma} desktop={desktop}
-        canInstall={install.canInstall} onInstall={install.install} />
+        canInstall={install.canInstall} onInstall={() => install.install("configuracoes")} />
       <SupportDialog open={supportOpen} onOpenChange={setSupportOpen} instagram="https://www.instagram.com/nossoprojeto3d" />
       <IosInstallDialog open={install.iosOpen} onOpenChange={install.setIosOpen} />
       {desktop && <MiniCalcs abertas={miniCalcs} fechar={q => setMiniCalcs(a => ({ ...a, [q]: false }))} />}

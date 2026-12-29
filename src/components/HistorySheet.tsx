@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { BookmarkSimple, MagnifyingGlass, Trash } from "@phosphor-icons/react";
 import { brl } from "../lib/calc";
-import { formatSavedDate } from "../lib/storage";
+import { formatSavedDate, track } from "../lib/storage";
 import type { Calculator } from "../lib/useCalculator";
 import { Sheet } from "./ui";
 import { t } from "../lib/i18n";
@@ -60,7 +60,7 @@ export function HistorySheet({ calc, open, onOpenChange, onOpened }: {
             <li key={b.id} className="flex items-stretch gap-1 rounded-2xl bg-surface-2"
               style={{ boxShadow: b.id === budgetId ? "inset 0 0 0 1.5px var(--accent)" : "inset 0 0 0 1px var(--line)" }}>
               <button type="button" className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-3 pl-4 pr-2 text-left hover:bg-surface-3"
-                onClick={() => { calc.openBudget(b.id); close(false); onOpened(); }}>
+                onClick={() => { track("orcamento_reaberto"); calc.openBudget(b.id); close(false); onOpened(); }}>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15.5px] font-medium">{b.name}{b.client && <span className="font-normal text-ink-3"> · {b.client}</span>}</span>
                   <span className="block truncate text-[13px] text-ink-3">

@@ -169,7 +169,9 @@ export function useCalculator(idioma: Idioma = "pt-BR") {
     if (validation.printTimeZero) ids.push("printTime");
     if (validation.marginInvalid) ids.push("margin");
     dispatch({ type: "showErrors", ids });
-    if (!validation.first) track("calculo_feito", { modo: state.mode });
+    // só o nome do campo que faltou, nunca o que foi digitado
+    if (validation.first) track("calculo_incompleto", { modo: state.mode, opcao: validation.first });
+    else track("calculo_feito", { modo: state.mode });
     return validation.first;
   }, [validation, state.mode]);
 

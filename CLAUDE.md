@@ -55,6 +55,7 @@ O que mudou da V4 para cá (detalhes em Regras):
 - `index.html`: casca da página. A Content Security Policy está em `vite.config.ts` e entra só no build.
 - `public/`: arquivos copiados sem mudança (`assets/`, `medicao.js`, `tema.js`, `sw-limpeza.js`).
 - `public/medicao.js`: Google Analytics 4 com aviso de cookies. É o mesmo arquivo em todos os projetos; se mudar aqui, avisar que precisa copiar pros outros.
+- **Eventos (28/12/2026)**: `track()` em `src/lib/storage.ts` (põe `pagina: calculadora` sozinho). Uso: `calculo_feito`, `calculo_incompleto` (`opcao` = campo que faltou), `exemplo_usado`, `arquivo_fatiado`, `foto_adicionada`, `modo_alterado`, `custo_ligado` (`opcao` = custo), `preco_editado`. Orçamento: `clique_whatsapp` (`local: orcamento`, `modo`, `versao`), `orcamento_copiado`, `pdf_exportado`, `orcamento_salvo`, `orcamento_novo`, `orcamentos_abertos`, `orcamento_reaberto`. Tela: `configuracoes_abertas` (`local`), `configuracoes_salvas`, `tema_alterado`, `moeda_alterada`, `idioma`, `mini_calculadora` (`opcao`), `instalar_app` (`local`), `app_instalado`. Botão novo ganha evento; link novo ganha `data-link`. Nunca mande preço, valor, nome de peça, cliente ou arquivo, só rótulos curtos.
 
 ## Regras
 
