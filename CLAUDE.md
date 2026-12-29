@@ -128,3 +128,13 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 19. WhatsApp da loja: "62993152843" vira "(62) 99315-2843" ao digitar e no número já salvo.
 20. Lucro: na tela só o valor em dinheiro; o % aparece na mensagem e no PDF do completo.
 21. Mercado Livre: mudar o peso muda o envio e o preço.
+
+## A fazer
+
+Levantado em 28/12/2026. Ao concluir um item, apague a linha daqui.
+
+- [ ] **Junior:** fazer um orçamento num celular de verdade, abrindo pelo link do Instagram, e ver se o teclado cobre algum campo. Os celulares simulados não pegam isso.
+- [ ] **Junior:** mandar um print da ajuda/40538 do Mercado Livre, para conferir a tabela de envio (`MELI_SHIPPING`), que hoje vem de três cópias de terceiros.
+- [ ] **A partir de 25/01/2027:** ler no Google Analytics onde as pessoas param (`calculo_incompleto`, `orcamento_salvo`, `clique_whatsapp`, `custo_ligado`) antes de mexer no layout. Comparar só dados a partir de 29/12/2026.
+- [ ] Fazer um backup oficial da versão de 28/12/2026 (o último é de 24/12). Não apagar o da V4 sem perguntar.
+- [ ] Baixa prioridade: em telas de 320 px o subtítulo do cabeçalho corta ("Calculadora de impress…") e, com zoom de 200%, a página rola para o lado.
