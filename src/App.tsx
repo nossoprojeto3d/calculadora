@@ -22,7 +22,7 @@ import { ProCosts } from "./components/ProCosts";
 import { FaltaPreencher, ResultPanel } from "./components/ResultPanel";
 import { Acoes, useCompartilhar, type Compartilhar } from "./components/Acoes";
 import { ArquivoFatiado } from "./components/ArquivoFatiado";
-import { Parceiro } from "./components/Parceiro";
+import { ConvitesColuna, ConvitesLista } from "./components/Convites";
 import { HistorySheet } from "./components/HistorySheet";
 import { SettingsSheet, type TelaConfig } from "./components/SettingsSheet";
 import { DicaConfig, IosInstallDialog, QuickToast, SupportDialog, useDicaConfig } from "./components/Overlays";
@@ -325,7 +325,7 @@ export default function App() {
               da tela: a etiqueta fica sempre visível e só o formulário rola. */}
           <aside className="min-w-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px] lg:sticky lg:top-[72px] lg:order-2 lg:flex lg:h-[calc(100dvh-88px)] lg:flex-col lg:gap-3 lg:self-start">
             <ResultPanel calc={calc} share={share} onJumpTo={jumpTo} onOpenSettings={() => setSettingsOpen(true, "loja")} onExample={onExample} />
-            {desktop && <Parceiro />}
+            {desktop && <ConvitesColuna className="rp-hide3" />}
           </aside>
 
           {/* ===================== FORMULÁRIO (a coluna que rola) ===================== */}
@@ -470,7 +470,8 @@ export default function App() {
               <button id="calcBtn" type="button" className="btn btn-primary" onClick={onCalculate}>{t("Calcular preço")}</button>
               <button type="button" className="btn btn-secondary" onClick={onClear}>{t("Novo orçamento")}</button>
             </div>
-            {!desktop && <Parceiro />}
+            {/* no computador só aparece aqui quando a tela é baixa e não cabe na coluna do orçamento */}
+            {desktop ? <ConvitesColuna className="convites-reserva" /> : <ConvitesLista />}
             <p className="hint text-center">{t("Tudo fica salvo só no seu aparelho. Nada é enviado pra lugar nenhum.")}</p>
             {desktop && footer}
           </div>

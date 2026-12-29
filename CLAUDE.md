@@ -42,7 +42,7 @@ O que mudou da V4 para cá (detalhes em Regras):
 - `src/lib/cliente.ts`: orçamento para o cliente (texto do WhatsApp sem custos/lucro, com os dados da loja) e a máscara do WhatsApp.
 - `src/lib/fatiador.ts` e `src/components/ArquivoFatiado.tsx`: tempo e peso do `.3mf` fatiado (Bambu Studio, OrcaSlicer) ou `.gcode` (também PrusaSlicer; do Cura só o tempo).
 - `src/components/Overlays.tsx`: avisos por cima da tela, como o balão das Configurações (`DicaConfig`).
-- `src/components/Parceiro.tsx`: banner do parceiro de filamento (link de afiliado), abaixo do orçamento.
+- `src/components/Convites.tsx`: convites da Voolt3D (link de afiliado), da Malha (`?o=calculadora`) e do grupo Nossos Achadinhos (opção A, 28/12/2026). No celular, os três empilhados no fim do formulário; no computador, embaixo do orçamento, a Voolt inteira em cima e os outros dois menores (o carrossel foi testado e descartado: a pessoa podia não ver a troca). Em tela baixa, quando a coluna compacta até o nível 3, os três vão para o fim do formulário (`.convites-reserva`).
 - `src/components/Acoes.tsx`: WhatsApp, copiar, PDF e salvar, usados pela etiqueta (computador) e pela barra fixa (celular).
 - `src/lib/form.ts`: comportamentos automáticos do formulário (preço/kg do material, desgaste). A faixa da Shopee/ML vem do preço (`pickTier` em `calc.ts`).
 - `src/lib/useCalculator.ts`: liga o formulário, as configurações, o resultado e "Meus orçamentos".

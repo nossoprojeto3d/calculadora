@@ -225,7 +225,7 @@ export const telas: Traducoes = {
   "Adicionar": ["Adicionar", "Agregar", "Add"],
   "Entendi": ["Percebi", "Entendido", "Got it"],
 
-  // Parceiro
+  // Convites (Voolt3D, Malha e Achadinhos)
   "Até 8% de desconto em filamentos na Voolt3D com o cupom {cupom} (abre em nova aba)": [
     "Até 8% de desconto em filamentos na Voolt3D com o cupão {cupom} (abre num novo separador)",
     "Hasta 8% de descuento en filamentos en Voolt3D con el cupón {cupom} (se abre en una pestaña nueva)",
@@ -233,6 +233,23 @@ export const telas: Traducoes = {
   ],
   "Até 8% off em filamentos": ["Até 8% de desconto em filamentos", "Hasta 8% de descuento en filamentos", "Up to 8% off filaments"],
   "cupom": ["cupão", "cupón", "coupon"],
+  "Malha: arquivos 3D prontos, testados por nós (abre em nova aba)": [
+    "Malha: ficheiros 3D prontos, testados por nós (abre num novo separador)",
+    "Malha: archivos 3D listos, probados por nosotros (se abre en una pestaña nueva)",
+    "Malha: ready-to-print 3D files, tested by us (opens in a new tab)",
+  ],
+  "Arquivos 3D prontos": ["Ficheiros 3D prontos", "Archivos 3D listos", "Ready-to-print 3D files"],
+  "testados por nós": ["testados por nós", "ya probados", "tested by us"],
+  "Nossos Achadinhos: cupons para maker no grupo do WhatsApp (abre em nova aba)": [
+    "Nossos Achadinhos: cupões para maker no grupo do WhatsApp (abre num novo separador)",
+    "Nossos Achadinhos: cupones para makers en el grupo de WhatsApp (se abre en una pestaña nueva)",
+    "Nossos Achadinhos: maker coupons in the WhatsApp group (opens in a new tab)",
+  ],
+  "Cupons para maker": ["Cupões para maker", "Cupones para makers", "Maker coupons"],
+  "no grupo do WhatsApp": ["no grupo do WhatsApp", "en el grupo de WhatsApp", "in the WhatsApp group"],
+  "Arquivos 3D": ["Ficheiros 3D", "Archivos 3D", "3D files"],
+  "Cupons maker": ["Cupões maker", "Cupones maker", "Maker coupons"],
+  "no WhatsApp": ["no WhatsApp", "en WhatsApp", "on WhatsApp"],
 
   // Histórico
   "Salvos só neste aparelho.": ["Guardados apenas neste dispositivo.", "Guardados solo en este dispositivo.", "Saved only on this device."],

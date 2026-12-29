@@ -602,6 +602,9 @@
   [data-density="3"] .rp-row { min-height: 20px; font-size: 13.5px; }
   [data-density="3"] .rp-reminder { min-height: 36px; padding: 5px 10px; }
   [data-density="3"] .rp-hide3 { display: none; }
+  /* sem espaço na coluna do orçamento, os convites vão para o fim do formulário */
+  .convites-reserva { display: none; }
+  #calculadora:has([data-density="3"]) .convites-reserva { display: grid; }
 }
 
 /* logo um pouco mais fechado sobre o fundo claro */

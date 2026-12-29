@@ -61,7 +61,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,png,woff2}"],
+        globPatterns: ["**/*.{js,css,html,png,svg,woff2}"],
         // o gerador de PDF e as fontes de outros alfabetos não entram no
         // download inicial: vão pro cache na primeira vez que forem usados
         globIgnores: ["**/jspdf*", "**/html2canvas*", "**/purify*", "**/index.es-*", "**/*cyrillic*", "**/*-ext-*", "**/*vietnamese*", "**/*greek*"],
