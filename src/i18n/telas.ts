@@ -123,6 +123,7 @@ export const telas: Traducoes = {
   ],
   "Arredondar para ,99 acima": ["Arredondar para ,99 acima", "Redondear hacia arriba a ,99", "Round up to ,99"],
   "Sem arredondamento": ["Sem arredondamento", "Sin redondeo", "No rounding"],
+  "Ex.: {valor}": ["Ex.: {valor}", "Ej.: {valor}", "E.g. {valor}"],
   "Ex.: {de} vira {para}": ["Ex.: {de} passa a {para}", "Ej.: {de} pasa a {para}", "E.g. {de} becomes {para}"],
   "Arredondar para ,99": ["Arredondar para ,99", "Redondear a ,99", "Round to ,99"],
 
@@ -292,5 +293,5 @@ export const telas: Traducoes = {
   "Todas juntas": ["Todas juntas", "Todas juntas", "All together"],
   "Tempo e peso da mesa inteira; o preço sai por peça.": ["Tempo e peso da mesa completa; o preço sai por peça.", "Tiempo y peso de toda la cama; el precio sale por pieza.", "Time and weight for the whole plate; the price is per part."],
   "Por peça: {porPeca}.": ["Por peça: {porPeca}.", "Por pieza: {porPeca}.", "Per part: {porPeca}."],
-  "Tempo e peso estão no fatiador. Várias iguais na mesa? Aumente as peças.": ["Tempo e peso estão no slicer. Várias iguais na mesa? Aumente as peças.", "Tiempo y peso están en el slicer. ¿Varias iguales en la cama? Aumenta las piezas.", "Time and weight are in the slicer. Several copies on the plate? Raise the part count."],
+  "Tempo e peso estão no fatiador (Bambu Studio, Orca, Cura). Várias iguais na mesa? Aumente as peças.": ["Tempo e peso estão no slicer (Bambu Studio, Orca, Cura). Várias iguais na mesa? Aumente as peças.", "Tiempo y peso están en el slicer (Bambu Studio, Orca, Cura). ¿Varias iguales en la cama? Aumenta las piezas.", "Time and weight are in the slicer (Bambu Studio, Orca, Cura). Several copies on the plate? Raise the part count."],
 };

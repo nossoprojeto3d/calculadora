@@ -48,6 +48,8 @@ export function InputField({
   // enquanto digita, mostra o texto como foi escrito: trocar "1." por "1," na hora fazia "1.500" virar 1,5
   const [draft, setDraft] = useState<string | null>(null);
   const errorText = error && error.trim() ? error : null;
+  // número de exemplo sem o "Ex.:" parecia um valor já preenchido
+  const exemplo = placeholder && /^\d/.test(placeholder) ? t("Ex.: {valor}", { valor: placeholder }) : placeholder;
   const describedBy = [hint ? `${id}-hint` : "", errorText ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
   return (
     <div className="flex min-w-0 flex-col gap-2" data-field={id}>
@@ -62,7 +64,7 @@ export function InputField({
           autoComplete={autoComplete}
           enterKeyHint="next"
           value={kind === "decimal" ? draft ?? value.replace(".", ",") : value}
-          placeholder={placeholder}
+          placeholder={exemplo}
           disabled={disabled}
           aria-label={ariaLabel}
           aria-invalid={!!error || undefined}

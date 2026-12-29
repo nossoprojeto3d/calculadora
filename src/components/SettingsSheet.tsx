@@ -135,7 +135,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[16px] font-semibold">{draft.storeName.trim() || t("Sua loja")}</span>
-          <span className="truncate text-[13.5px] text-ink-3">
+          <span className="text-[13.5px] leading-snug text-ink-3">
             {[draft.city.trim(), instagram].filter(Boolean).join(" · ") || t("Nome, logo e contatos no orçamento")}
           </span>
         </span>
@@ -219,7 +219,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
     valorHora: campo("valorHora", <InputField id="settingsHourlyRate" ariaLabel={t("Seu valor-hora")} prefix={simbolo} placeholder="25,00" value={draft.hourlyRate} onChange={dec("hourlyRate")}
       hint={t("Calcula a mão de obra.")} />),
     falha: campo("falha", <InputField id="settingsFailurePct" ariaLabel={t("Margem de falha")} suffix="%" placeholder="10" value={draft.failurePct} onChange={dec("failurePct")}
-      hint={t("Quando ligada no Profissional.")} />),
+      hint={t("Soma uma folga ao custo para cobrir as peças que dão errado. Só vale quando ligada no Profissional.")} />),
     validade: campo("validade", <InputField id="settingsValidityDays" kind="numeric" ariaLabel={t("Validade do orçamento")} suffix={t("dias")} placeholder="7"
       value={draft.validityDays} onChange={(x) => set("validityDays", x.replace(/[^\d]/g, "").slice(0, 3))}
       hint={t("Vai no orçamento do cliente. Vazio = sem validade.")} />),
@@ -289,8 +289,8 @@ function Linha({ icon, label, valor, onClick }: { icon: ReactNode; label: string
   return (
     <button type="button" onClick={onClick} className="flex min-h-[54px] items-center gap-3 px-3.5 text-left transition-colors hover:bg-surface-2">
       <Icone>{icon}</Icone>
-      <span className="min-w-0 flex-1 truncate text-[15.5px]">{label}</span>
-      {valor && <span className="num max-w-[45%] truncate text-[14.5px] text-ink-3">{valor}</span>}
+      <span className="min-w-0 flex-1 py-2 text-[15.5px] leading-snug">{label}</span>
+      {valor && <span className="num max-w-[45%] py-2 text-right text-[14.5px] leading-snug text-ink-3">{valor}</span>}
       <CaretRight size={15} className="shrink-0 text-ink-3" aria-hidden="true" />
     </button>
   );

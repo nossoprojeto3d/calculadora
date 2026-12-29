@@ -39,6 +39,13 @@ export const DECIMAL_FIELDS = new Set([
 /** kWh e porcentagens: "1.234" é decimal, não mil duzentos e trinta e quatro. */
 const SEM_MILHAR = new Set(["kwhPrice", "marginPct", "proFailure", "proTaxes", "proShopeeCustomPct", "proMeliCustomPct"]);
 
+/** Dígitos antes da vírgula: segura erro de digitação, que gerava preço de trilhões e quebrava a tela. */
+const MAX_DIGITOS: Record<string, number> = { kwhPrice: 3, pricePerKg: 5, printGrams: 6, marginPct: 4, customPrinterPower: 5 };
+const limitar = (value: string, digitos: number) => {
+  const [inteiro, ...resto] = value.split(".");
+  return [inteiro.slice(0, digitos), ...resto].join(".");
+};
+
 /** Campos que, ao mudar, fazem o desgaste ser recalculado. */
 const WEAR_TRIGGERS = new Set(["printerSelect", "printHours", "printMinutes", "plateQty", "customPrinterPower", "customPrinterPrice"]);
 
@@ -113,8 +120,8 @@ function setField(state: FormState, id: string, raw: string | boolean): FormStat
   const values = { ...state.values };
   let value = raw;
   if (typeof value === "string") {
-    if (DECIMAL_FIELDS.has(id)) value = sanitizeDecimal(value, !SEM_MILHAR.has(id));
-    else if (id === "printHours") value = sanitizeInteger(value);
+    if (DECIMAL_FIELDS.has(id)) value = limitar(sanitizeDecimal(value, !SEM_MILHAR.has(id)), MAX_DIGITOS[id] ?? 7);
+    else if (id === "printHours") value = limitar(sanitizeInteger(value), 4);
     else if (id === "printMinutes") value = sanitizeInteger(value, 59);
     else if (id === "validityDays") value = sanitizeInteger(value, 365);
     else if (id === "plateQty") value = sanitizeInteger(value, PLATE_QTY_MAX);

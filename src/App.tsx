@@ -412,7 +412,7 @@ export default function App() {
               </div>
               <p className="hint -mt-1">
                 {plate ? `${t("Tempo e peso da mesa inteira; o preço sai por peça.")}${perPiece ? ` ${t("Por peça: {porPeca}.", { porPeca: perPiece })}` : ""}`
-                  : t("Tempo e peso estão no fatiador. Várias iguais na mesa? Aumente as peças.")}
+                  : t("Tempo e peso estão no fatiador (Bambu Studio, Orca, Cura). Várias iguais na mesa? Aumente as peças.")}
               </p>
               <ArquivoFatiado calc={calc} />
             </Section>

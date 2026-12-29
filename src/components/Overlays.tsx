@@ -114,12 +114,16 @@ export function useDicaConfig() {
 
 export function DicaConfig({ onAbrir, onFechar, onFora }: { onAbrir: () => void; onFechar: () => void; onFora: () => void }) {
   const caixa = useRef<HTMLDivElement>(null);
+  const inicio = useRef(window.scrollY);
   useEffect(() => {
+    // rolou a página: sai da frente do formulário
+    const rolou = () => { if (Math.abs(window.scrollY - inicio.current) > 48) onFora(); };
+    window.addEventListener("scroll", rolou, { passive: true });
     const tocou = (e: PointerEvent) => { if (!caixa.current?.contains(e.target as Node)) onFora(); };
     const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") onFechar(); };
     document.addEventListener("pointerdown", tocou);
     document.addEventListener("keydown", tecla);
-    return () => { document.removeEventListener("pointerdown", tocou); document.removeEventListener("keydown", tecla); };
+    return () => { window.removeEventListener("scroll", rolou); document.removeEventListener("pointerdown", tocou); document.removeEventListener("keydown", tecla); };
   });
   return (
     <div ref={caixa} className="dica-config" role="status">

@@ -178,7 +178,7 @@ export function MaterialPicker({ value, onChange, error }: { value: string; onCh
                   <li key={m.id} className={i ? "border-t border-line" : undefined}>
                     <button type="button" onClick={() => choose(m.id)} aria-pressed={m.id === value}
                       className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-3">
-                      <span className="min-w-0 flex-1 truncate text-[15.5px] font-medium">{t(m.name)}</span>
+                      <span className="min-w-0 flex-1 text-[15.5px] font-medium leading-snug">{t(m.name)}</span>
                       <span className="num shrink-0 text-[13px] text-ink-2">{brl(m.pricePerKg as number)}/kg</span>
                       <span className="flex size-5 shrink-0 items-center justify-center text-accent-text" aria-hidden="true">
                         {m.id === value && <Check size={18} weight="bold" />}

@@ -255,6 +255,15 @@ test("10. orçamento para o cliente: sem custos e com os dados da loja", async (
   await expect(page.getByRole("radio", { name: "Eu (completo)" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("radio", { name: "Cliente", exact: true }).click();
   await expect(page.getByText("Coloque o nome e o logo da sua loja")).toBeVisible();
+  // no celular, escolher Cliente recolhe custos e lucro
+  const verCustos = page.getByRole("button", { name: "Ver custos e lucro" });
+  if (await verCustos.isVisible()) {
+    await page.getByRole("radio", { name: "Eu (completo)" }).click();
+    await verCustos.click();
+    await expect(page.locator("#orcamento-detalhes")).toBeVisible();
+    await page.getByRole("radio", { name: "Cliente", exact: true }).click();
+    await expect(page.locator("#orcamento-detalhes")).toHaveCount(0);
+  }
 
   await page.getByRole("button", { name: /Dados para o cliente/ }).click();
   await page.fill("#clientName", "Maria <Souza>");
@@ -501,6 +510,11 @@ test("quem nunca abriu as Configurações vê a dica, que some de vez ao abrir o
   // tocar fora esconde só nesta visita
   await page.locator("#jobName").click();
   await expect(dica).toHaveCount(0);
+  // rolar a página também tira o balão da frente
+  await page.reload();
+  await expect(dica).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(dica).toHaveCount(0);
   await page.reload();
   await dica.getByRole("button", { name: "Abrir Configurações" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -678,4 +692,16 @@ test("buscar impressora com o teclado aberto: o campo não foge e o resultado fi
     await page.getByRole("dialog").getByRole("button", { name: "Fechar" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
   }
+});
+
+test("campos vazios mostram o exemplo com \"Ex.:\", e preço enorme cabe na tela", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator("#kwhPrice")).toHaveAttribute("placeholder", "Ex.: 1,10");
+  await fillBasic(page);
+  await page.fill("#printGrams", "999999");
+  await page.fill("#pricePerKg", "99999");
+  const preco = page.locator("#precoFinal");
+  await expect(preco).toHaveClass(/preco-enorme/);
+  expect(await preco.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

@@ -28,6 +28,12 @@ function buildSlices(r: CalcResult) {
   return slices.filter((s) => s.value > 0);
 }
 
+/** Preço comprido sai em letra menor, para caber na etiqueta. */
+function classeDoPreco(valor: number) {
+  const letras = brl(valor).length;
+  return letras > 14 ? "preco-enorme" : letras > 10 ? "preco-longo" : "";
+}
+
 export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }: {
   calc: Calculator; share: Compartilhar; onJumpTo: (id: string) => void; onOpenSettings: () => void; onExample: () => void;
 }) {
@@ -126,7 +132,7 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
               </form>
             ) : (
               <AnimatedPrice value={r ? r.finalPrice : 0} id="precoFinal"
-                className={`num rp-price preco ${brl(r ? r.finalPrice : 0).length > 10 ? "preco-longo" : ""} ${r ? "text-accent-text" : "text-line-strong"}`} />
+                className={`num rp-price preco ${classeDoPreco(r ? r.finalPrice : 0)} ${r ? "text-accent-text" : "text-line-strong"}`} />
             )}
 
             {/* uma linha só, sempre com a mesma altura: no celular o formulário vem embaixo e não pode pular */}
@@ -159,7 +165,9 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
             <p id="versoes-titulo" className="rp-mt mt-2 mb-1.5 text-center text-[13.5px] text-ink-2">{t("Quem vai receber o orçamento?")}</p>
             <div className="versoes" role="radiogroup" aria-labelledby="versoes-titulo">
               {(["cliente", "completo"] as const).map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={version === v} onClick={() => setVersion(v)}>
+                <button key={v} type="button" role="radio" aria-checked={version === v}
+                  // no celular, o cliente pode estar olhando a tela: recolhe custos e lucro
+                  onClick={() => { setVersion(v); if (v === "cliente") setOpen(false); }}>
                   {v === "cliente" ? t("Cliente") : t("Eu (completo)")}
                 </button>
               ))}
@@ -229,11 +237,11 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
                           </div>
                           <ul className="mt-2 flex flex-col">
                             {slices.map((s) => (
-                              <li key={s.label} className="rp-row flex min-h-[28px] items-center gap-2.5 text-[15px]">
+                              <li key={s.label} className="rp-row flex min-h-[28px] items-center gap-1.5 text-[15px] min-[360px]:gap-2.5">
                                 <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: s.color }} aria-hidden="true" />
                                 <span className="min-w-0 flex-1 truncate">{s.label}</span>
                                 <span className="num text-[13px] text-ink-3">{Math.round((s.value / total) * 100)}%</span>
-                                <span className="num w-[92px] text-right font-semibold">{brl(s.value)}</span>
+                                <span className="num min-w-[76px] whitespace-nowrap text-right font-semibold min-[360px]:min-w-[92px]">{brl(s.value)}</span>
                               </li>
                             ))}
                           </ul>

@@ -71,6 +71,16 @@ describe("motor de cálculo", () => {
     expect(smartRoundUp(10.990000000000002)).toBe(10.99);
   });
 
+  it("número absurdo é cortado ao digitar, para não gerar preço de trilhões", () => {
+    const s = initialFormState(defaultStoreSettings(), "basico", {});
+    const digitar = (id: string, value: string) => formReducer(s, { type: "set", id, value }).values[id];
+    expect(digitar("kwhPrice", "99999999999")).toBe("999");
+    expect(digitar("pricePerKg", "99999999,90")).toBe("99999.90");
+    expect(digitar("printHours", "999999")).toBe("9999");
+    // peças grandes de verdade continuam valendo
+    expect(digitar("printGrams", "900000")).toBe("900000");
+  });
+
   it("aceita vírgula e ponto de milhar nos valores", () => {
     const casos: [string, string][] = [
       ["109,90", "109.90"], ["109.90", "109.90"], ["1,5", "1.5"], ["1.5", "1.5"], ["0.850", "0.850"], ["1,500", "1.500"],

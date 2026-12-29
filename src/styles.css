@@ -232,6 +232,8 @@
     letter-spacing: -0.035em;
   }
   .preco-longo { font-size: 48px; }
+  /* !important: vale também sobre os tamanhos compactos do computador */
+  .preco-enorme { font-size: 25px !important; }
 
   /* escolha entre duas opções (básico/profissional, cliente/completo) */
   .versoes {

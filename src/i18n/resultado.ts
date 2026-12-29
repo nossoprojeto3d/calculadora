@@ -62,7 +62,7 @@ export const resultado: Traducoes = {
   "Seu valor-hora": ["O seu valor-hora", "Tu tarifa por hora", "Your hourly rate"],
   "Calcula a mão de obra.": ["Calcula a mão de obra.", "Calcula la mano de obra.", "Used to calculate labor."],
   "Margem de falha": ["Margem de falha", "Margen de fallos", "Failure margin"],
-  "Quando ligada no Profissional.": ["Quando ativada no Profissional.", "Cuando está activada en Profesional.", "When turned on in Pro mode."],
+  "Soma uma folga ao custo para cobrir as peças que dão errado. Só vale quando ligada no Profissional.": ["Soma uma folga ao custo para cobrir as peças que correm mal. Só conta quando ativada no Profissional.", "Suma un margen al costo para cubrir las piezas que salen mal. Solo cuenta cuando está activada en Profesional.", "Adds a buffer to the cost to cover failed prints. Only applies when turned on in Pro mode."],
   "Validade do orçamento": ["Validade do orçamento", "Validez del presupuesto", "Quote validity"],
   "dias": ["dias", "días", "days"],
   "Vai no orçamento do cliente. Vazio = sem validade.": ["Aparece no orçamento do cliente. Vazio = sem validade.", "Aparece en el presupuesto del cliente. Vacío = sin vencimiento.", "Shown on the client quote. Empty = no expiry."],
