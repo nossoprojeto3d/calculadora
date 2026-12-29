@@ -69,7 +69,7 @@ Em `src/lib/data.ts`:
    "Personalizado" usa a comissão e o valor fixo digitados. No Mercado Livre, a taxa
    fixa é o envio da tabela `MELI_SHIPPING` (peso da peça + 100 g de embalagem, ou o
    peso escolhido em "Mudar peso"); abaixo de R$ 19 ele é no máximo metade do preço.
-6. **Arredondamento** opcional para o próximo ",99"
+6. **Arredondamento** opcional: o real fica e os centavos viram ",90" (45,24 → 45,90; 45,97 → 45,90)
 
 **Peças na mesa**: quando várias peças iguais saem na mesma impressão, o tempo e
 o peso digitados são os da mesa inteira. A conta é feita por peça (tempo e peso

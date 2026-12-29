@@ -3,9 +3,9 @@
 // (gerados por tests/parity); o motor novo precisa dar exatamente o mesmo.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, sanitizeDecimal, simboloMoeda, smartRoundUp, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
+import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, sanitizeDecimal, simboloMoeda, roundTo90, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
-import { comPotenciasV3 } from "../potencias-v3";
+import { comPotenciasV3, finalV3 } from "../potencias-v3";
 import { MELI_PRICE_STARTS, MELI_SHIPPING, MELI_WEIGHT_OPTIONS, PRINTERS, RETIRED_PRINTERS } from "../../src/lib/data";
 import { buildClientWhatsAppText, getClientDetails, mascararWhatsApp } from "../../src/lib/cliente";
 
@@ -64,11 +64,12 @@ describe("motor de cálculo", () => {
     for (const p of PRINTERS) expect(p.desc.startsWith(`${p.power}W`), p.id).toBe(true);
   });
 
-  it("arredonda para o próximo ,99", () => {
-    expect(smartRoundUp(6.78)).toBe(6.99);
-    expect(smartRoundUp(14)).toBe(14.99);
-    expect(smartRoundUp(9.99)).toBe(9.99);
-    expect(smartRoundUp(10.990000000000002)).toBe(10.99);
+  it("arredonda os centavos para ,90 sem mudar o real", () => {
+    expect(roundTo90(6.78)).toBe(6.9);
+    expect(roundTo90(14)).toBe(14.9);
+    expect(roundTo90(9.97)).toBe(9.9);
+    expect(roundTo90(0.3)).toBe(0.9);
+    expect(roundTo90(13.999)).toBe(14.9);
   });
 
   it("número absurdo é cortado ao digitar, para não gerar preço de trilhões", () => {
@@ -115,16 +116,18 @@ describe("motor de cálculo", () => {
       const { r, href } = comPotenciasV3(() => run(scenario));
       expect(!!r).toBe(v3.valid);
       if (!r) continue;
-      expect(r.finalPrice).toBe(v3.result.finalPrice);
+      expect(r.finalPrice).toBe(finalV3(v3.result));
       expect(r.calculatedPrice).toBe(v3.result.calculatedPrice);
       expect(r.totalCost).toBe(v3.result.totalCost);
       expect(r.profit).toBe(v3.result.profit);
       expect(r.proCosts.map((c) => ({ id: c.id, rawValue: c.rawValue, value: c.value, adType: c.adType })))
         .toEqual(v3.result.proCosts.map((c: any) => ({ ...c, adType: c.adType ?? undefined })));
-      // diferenças da V3: o lucro leva o % sobre o custo (15/12/2026) e o arredondamento ganhou linha (23/12/2026)
+      // diferenças da V3: o ,90 no lugar do ,99 (29/12/2026), o lucro leva o % sobre o custo (15/12/2026) e o arredondamento ganhou linha (23/12/2026)
       const lucroV3 = encodeURIComponent(`📈 Lucro: ${brl(r.profit)}\n`);
       expect(v3.href).toContain(lucroV3);
-      expect(href).toBe(v3.href.replace(lucroV3, encodeURIComponent(`📈 Lucro: ${lucroComPct(r)}\n${r.roundingDiff >= 0.005 ? `🔼 Arredondamento: ${brl(r.roundingDiff)}\n` : ""}`)));
+      const arredondou = Math.abs(r.roundingDiff) >= 0.005 ? `${r.roundingDiff < 0 ? "🔽" : "🔼"} Arredondamento: ${brl(r.roundingDiff)}\n` : "";
+      expect(href).toBe(v3.href.replace(lucroV3, encodeURIComponent(`📈 Lucro: ${lucroComPct(r)}\n${arredondou}`))
+        .replace(encodeURIComponent(`Preço final: ${brl(v3.result.finalPrice)}`), encodeURIComponent(`Preço final: ${brl(r.finalPrice)}`)));
     }
   });
 });
@@ -248,7 +251,7 @@ describe("peças na mesa", () => {
     // o aquecimento é um por mesa: dividido entre as peças, sai mais barato que imprimir uma a uma
     expect(r.energyCost).toBeCloseTo(plate("1").r.energyCost / 20, 10);
     expect(r.energyCost).toBeLessThan(one.energyCost);
-    expect(r.finalPrice).toBe(smartRoundUp((r.filamentCost + r.energyCost) * 2));
+    expect(r.finalPrice).toBe(roundTo90((r.filamentCost + r.energyCost) * 2));
     expect(r.plateTotal).toBe(Math.round(r.finalPrice * 20 * 100) / 100);
     expect(r.pieceGrams).toBe(6);
     expect(r.pieceMinutes).toBeCloseTo(15, 10);
@@ -271,7 +274,7 @@ describe("peças na mesa", () => {
     const base = (r.filamentCost + r.energyCost + 0.5 + 1.5) * 2;
     const fee = Number((((base + 4.5) / 0.8) * 0.2 + 4.5).toFixed(2));
     expect(value(r, "shopee")).toBe(fee);
-    expect(r.finalPrice).toBe(smartRoundUp(base + fee));
+    expect(r.finalPrice).toBe(roundTo90(base + fee));
   });
 
   it("desgaste automático é dividido entre as peças", () => {
@@ -330,6 +333,13 @@ describe("preço de venda próprio", () => {
     expect(r.profit).toBeCloseTo(25 - sug.totalCost, 10);
     expect(r.roundingDiff).toBe(0);
     expect(decodeURIComponent(whatsAppHref(r, settings)).replace(/\u00a0/g, " ")).toContain("✅ *Preço final: R$ 25,00*");
+  });
+
+  it("centavos acima de ,90 descem, e o orçamento mostra a diferença", () => {
+    const semLucro = calc([{ type: "set", id: "marginFixed", value: "0" }]).totalCost;
+    const r = calc([{ type: "set", id: "marginFixed", value: String(20.97 - semLucro) }]);
+    expect(r.finalPrice).toBe(20.9);
+    expect(decodeURIComponent(whatsAppHref(r, settings)).replace(/\u00a0/g, " ")).toContain("🔽 Arredondamento: -R$ 0,07");
   });
 
   it("abaixo do custo: lucro negativo", () => {
@@ -393,9 +403,9 @@ describe("taxas de marketplace", () => {
         const p = Math.round(r.finalPrice * 100) / 100;
         const sobra = p - cobra[tipo](p) - (p * imposto) / 100;
         const preciso = r.baseCost + lucro;
-        // 2 centavos de folga: a taxa entra na conta arredondada em centavos
-        if (sobra < preciso - 0.02) furos.push(`${tipo} ${imposto}% round=${round} lucro ${lucro.toFixed(2)}: preço ${p}, sobra ${sobra.toFixed(2)}, precisa ${preciso.toFixed(2)}`);
-        // e não cobra a mais: sem ,99 a conta fecha exata
+        // 2 centavos de folga: a taxa entra na conta arredondada em centavos; o ,90 pode tirar mais 9
+        if (sobra < preciso - (round ? 0.11 : 0.02)) furos.push(`${tipo} ${imposto}% round=${round} lucro ${lucro.toFixed(2)}: preço ${p}, sobra ${sobra.toFixed(2)}, precisa ${preciso.toFixed(2)}`);
+        // e não cobra a mais: sem ,90 a conta fecha exata
         if (!round && sobra > preciso + 0.02) furos.push(`${tipo} a mais: ${p}`);
       }
     }

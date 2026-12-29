@@ -421,15 +421,12 @@ export function resolveDerived(v: FormValues, mode: Mode, settings: StoreSetting
 }
 
 // ---------------------------------------------------------
-// ARREDONDAMENTO: sempre para cima até o próximo ",99"
-// 6,78 -> 6,99 | 14,00 -> 14,99 | 9,99 -> 9,99
+// ARREDONDAMENTO: o real fica e os centavos viram ",90" (desce no máximo 9 centavos)
+// 6,78 -> 6,90 | 14,00 -> 14,90 | 9,97 -> 9,90
 // ---------------------------------------------------------
-export function smartRoundUp(value: number) {
-  // arredonda pros centavos antes: 10.990000000000002 não pode virar 11,99
-  value = Math.round(value * 100) / 100;
-  const floorValue = Math.floor(value);
-  const candidate = floorValue + 0.99;
-  return value > candidate ? floorValue + 1 + 0.99 : candidate;
+export function roundTo90(value: number) {
+  // arredonda pros centavos antes: 13,999 já aparece como 14,00 e vira 14,90
+  return Math.floor(Math.round(value * 100) / 100) + 0.9;
 }
 
 // ---------------------------------------------------------
@@ -540,9 +537,9 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
 
   // 10) preço calculado = custo total + lucro
   const calculatedPrice = totalCost + profit;
-  // 11) preço final, com o arredondamento para ",99" se ligado
+  // 11) preço final, com o arredondamento para ",90" se ligado
   const price = Math.max(calculatedPrice, minPrice);
-  const finalPrice = shouldRound ? smartRoundUp(price) : price;
+  const finalPrice = shouldRound ? roundTo90(price) : price;
   // 12) diferença do arredondamento
   const roundingDiff = finalPrice - calculatedPrice;
 
@@ -646,7 +643,7 @@ export function buildStoreSignatureLine(settings: StoreSettings) {
 }
 
 /** O arredondamento mudou o preço em pelo menos um centavo? */
-export const hasRounding = (r: Pick<CalcResult, "customPrice" | "roundingDiff">) => !r.customPrice && r.roundingDiff >= 0.005;
+export const hasRounding = (r: Pick<CalcResult, "customPrice" | "roundingDiff">) => !r.customPrice && Math.abs(r.roundingDiff) >= 0.005;
 
 /**
  * Mesmo texto da V3, linha por linha. Com várias peças na mesa, os custos
@@ -668,8 +665,8 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
       })
     : [];
 
-  // só aparece quando o arredondamento acrescentou algo
-  const roundingLine = hasRounding(r) ? [`🔼 ${t("Arredondamento")}: ${brl(r.roundingDiff)}`] : [];
+  // só aparece quando o arredondamento mudou o preço
+  const roundingLine = hasRounding(r) ? [`${r.roundingDiff < 0 ? "🔽" : "🔼"} ${t("Arredondamento")}: ${brl(r.roundingDiff)}`] : [];
 
   const lines = plate ? [
     `🧾 *${t("Orçamento")} — ${t(r.jobName)}*`,

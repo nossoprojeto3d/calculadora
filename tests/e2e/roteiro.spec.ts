@@ -61,14 +61,14 @@ test("1. abre sem erros, sem violação de CSP e sem rolagem horizontal", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test("2. modo Básico confere com a fórmula, e 5. arredonda para ,99", async ({ page }) => {
+test("2. modo Básico confere com a fórmula, e 5. arredonda para ,90", async ({ page }) => {
   await page.goto("./");
   await fillBasic(page);
   // filamento + energia + 150% de lucro
   const filament = (62.5 / 1000) * 119.9;
   const energy = ((160 / 1000) * 3.25 + 0.1) * 0.92; // + aquecimento
   const expected = (filament + energy) * 2.5;
-  expect(await price(page)).toBe(Math.floor(Math.round(expected * 100) / 100) + 0.99); // arredondado: 20,99
+  expect(await price(page)).toBe(Math.floor(Math.round(expected * 100) / 100) + 0.9); // arredondado: 20,90
   await page.locator("#roundToggle").click();
   expect(await price(page)).toBeCloseTo(expected, 10);
 });
@@ -191,9 +191,9 @@ test("6b. abre orçamentos salvos pela V3", async ({ page }) => {
   await page.reload();
   await page.getByRole("button", { name: "Meus orçamentos" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /^Chaveiro V3/ }).click();
-  // (2,4178 + 0,2040 + 0,42 + 7,50 + 2) × 3 = 37,63 → 37,99
+  // (2,4178 + 0,2040 + 0,42 + 7,50 + 2) × 3 = 37,63 → 37,90
   const base = (22 / 1000) * 109.9 + (0.12 * (1 + 10 / 60) + 0.1) * 0.85;
-  const expected = Math.floor(Math.round((base + 0.42 + 7.5 + 2) * 3 * 100) / 100) + 0.99;
+  const expected = Math.floor(Math.round((base + 0.42 + 7.5 + 2) * 3 * 100) / 100) + 0.9;
   expect(await price(page)).toBe(expected);
   await expect(page.locator("#proWear")).toHaveValue("0,42");
 });
@@ -209,7 +209,7 @@ test("7. WhatsApp: link e emojis no texto (versão completa)", async ({ page }) 
   expect(text).toContain("🧾 *Orçamento — Peça personalizada*");
   expect(text).toContain("🖨️ Impressora: Bambu Lab P1S");
   expect(text).toContain("⚡ Energia: R$");
-  expect(text).toContain("✅ *Preço final: R$ 20,99*");
+  expect(text).toContain("✅ *Preço final: R$ 20,90*");
   expect(text).not.toContain("�");
 });
 
@@ -280,7 +280,7 @@ test("10. orçamento para o cliente: sem custos e com os dados da loja", async (
   expect(text).toContain("🧾 *Peça personalizada*");
   expect(text).toContain("🧵 Material: PLA Matte");
   expect(text).toContain("📅 Prazo: 5 dias úteis");
-  expect(text).toContain("💰 *Valor: R$ 20,99*");
+  expect(text).toContain("💰 *Valor: R$ 20,90*");
   expect(text).toMatch(/⏳ Válido até \d{2}\/\d{2}\/\d{4}/);
   expect(text).toContain("📝 Cor preta 🖤");
   for (const internal of ["Custo", "Lucro", "Energia", "Filamento", "Impressora"]) expect(text).not.toContain(internal);
@@ -444,7 +444,7 @@ test("16. idiomas e moeda: cabeçalho no computador, engrenagem no celular; pt-B
   const href = await page.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href");
   const text = decodeURIComponent(href!.split("text=")[1]).replace(/\u00a0/g, " ");
   expect(text).toContain("Custom part");
-  expect(text).toContain("R$ 20,99");
+  expect(text).toContain("R$ 20,90");
   expect(text).not.toContain("�");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

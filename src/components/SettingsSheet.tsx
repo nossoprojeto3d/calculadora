@@ -151,9 +151,9 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
         <Linha icon={<CalendarBlank />} label={t("Validade do orçamento")}
           valor={draft.validityDays.trim() ? `${draft.validityDays} ${t("dias")}` : t("Sem validade")} onClick={() => setTela("validade")} />
         <label className="flex min-h-[54px] cursor-pointer items-center gap-3 px-3.5">
-          <Icone><span className="num text-[12px] font-bold">,99</span></Icone>
-          <span className="flex-1 text-[15.5px]">{t("Arredondar para ,99")}</span>
-          <Switch checked={draft.roundDefault !== false} onChange={(v) => escolher("roundDefault", v)} label={t("Arredondar para ,99")} />
+          <Icone><span className="num text-[12px] font-bold">,90</span></Icone>
+          <span className="flex-1 text-[15.5px]">{t("Arredondar para ,90")}</span>
+          <Switch checked={draft.roundDefault !== false} onChange={(v) => escolher("roundDefault", v)} label={t("Arredondar para ,90")} />
         </label>
       </Grupo>
 

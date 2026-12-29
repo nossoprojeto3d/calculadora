@@ -121,11 +121,10 @@ export const telas: Traducoes = {
     "Este valor entra completo como ganancia en cada pieza.",
     "This full amount is added as profit on each piece.",
   ],
-  "Arredondar para ,99 acima": ["Arredondar para ,99 acima", "Redondear hacia arriba a ,99", "Round up to ,99"],
   "Sem arredondamento": ["Sem arredondamento", "Sin redondeo", "No rounding"],
   "Ex.: {valor}": ["Ex.: {valor}", "Ej.: {valor}", "E.g. {valor}"],
   "Ex.: {de} vira {para}": ["Ex.: {de} passa a {para}", "Ej.: {de} pasa a {para}", "E.g. {de} becomes {para}"],
-  "Arredondar para ,99": ["Arredondar para ,99", "Redondear a ,99", "Round to ,99"],
+  "Arredondar para ,90": ["Arredondar para ,90", "Redondear a ,90", "Round to ,90"],
 
   // Dados do cliente
   "Dados para o cliente": ["Dados para o cliente", "Datos para el cliente", "Customer details"],

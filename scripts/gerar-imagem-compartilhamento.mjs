@@ -21,7 +21,7 @@ p{font-size:29px;color:#4c4175}
 .b{display:flex;gap:5px;height:24px;margin:26px 40px 0}.b i{border-radius:3px}
 </style><div><div class="marca"><img src="data:image/png;base64,${b64("public/assets/logo.png")}">Nosso Projeto 3D</div>
 <h1>Bote o preço certo na sua peça</h1><p>Calculadora de impressão 3D. Grátis, sem cadastro.</p></div>
-<div class="s"><div class="e"><div class="n">Luminária lua</div><div class="v">R$ 70,99</div>
+<div class="s"><div class="e"><div class="n">Luminária lua</div><div class="v">R$ 70,90</div>
 <div class="b"><i style="flex:28;background:#5a2be0"></i><i style="flex:2;background:#f0b400"></i><i style="flex:7;background:#8f86b8"></i><i style="flex:11;background:#e0457b"></i><i style="flex:5;background:#2a9fd6"></i><i style="flex:47;background:#21134d"></i></div></div></div>`;
 
 const navegador = await chromium.launch();

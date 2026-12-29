@@ -236,7 +236,8 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
                             ))}
                           </div>
                           <ul className="mt-2 flex flex-col">
-                            {slices.map((s) => (
+                            {/* arredondamento para baixo: sem fatia na barra, mas a lista fecha com o preço */}
+                            {[...slices, ...(hasRounding(r) && r.roundingDiff < 0 ? [{ label: t("Arredondamento"), value: r.roundingDiff, color: "var(--c-rounding)" }] : [])].map((s) => (
                               <li key={s.label} className="rp-row flex min-h-[28px] items-center gap-1.5 text-[15px] min-[360px]:gap-2.5">
                                 <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: s.color }} aria-hidden="true" />
                                 <span className="min-w-0 flex-1 truncate">{s.label}</span>

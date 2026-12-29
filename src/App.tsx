@@ -462,10 +462,10 @@ export default function App() {
 
               <label className="-mt-1.5 flex min-h-[44px] cursor-pointer items-center gap-3 [&_.switch-root]:origin-right [&_.switch-root]:scale-[.8]">
                 <span className="flex-1">
-                  <span className="block text-[14px] font-medium text-ink-2">{v.roundToggle ? t("Arredondar para ,99 acima") : t("Sem arredondamento")}</span>
-                  <span className="hint block">{t("Ex.: {de} vira {para}", { de: brl(45.24), para: brl(45.99) })}</span>
+                  <span className="block text-[14px] font-medium text-ink-2">{v.roundToggle ? t("Arredondar para ,90") : t("Sem arredondamento")}</span>
+                  <span className="hint block">{t("Ex.: {de} vira {para}", { de: brl(45.24), para: brl(45.9) })}</span>
                 </span>
-                <Switch id="roundToggle" checked={v.roundToggle === true} onChange={(x) => set("roundToggle", x)} label={t("Arredondar para ,99")} />
+                <Switch id="roundToggle" checked={v.roundToggle === true} onChange={(x) => set("roundToggle", x)} label={t("Arredondar para ,90")} />
               </label>
 
             </Section>

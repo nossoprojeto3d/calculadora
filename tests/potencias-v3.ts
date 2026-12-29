@@ -1,5 +1,6 @@
 // Potências que mudaram depois da V3 (23/12/2026, consumo médio + 50%). A comparação com a
 // V3 roda com as antigas, para continuar conferindo a conta centavo a centavo.
+import { roundTo90 } from "../src/lib/calc";
 import { ENERGY, PRINTERS, type Printer } from "../src/lib/data";
 
 const V3: Record<string, number> = {
@@ -57,3 +58,6 @@ export function comPotenciasV3<T>(fn: () => T): T {
     Object.assign(ENERGY, energia);
   }
 }
+
+/** Preço final da V3 com o arredondamento atual: ela subia até ,99, sem mudar o real. */
+export const finalV3 = (r: { finalPrice: number; shouldRound: boolean }) => r.shouldRound ? roundTo90(r.finalPrice) : r.finalPrice;

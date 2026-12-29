@@ -2,9 +2,9 @@
 // cenário: validade, todos os valores do orçamento e o link do WhatsApp.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { calculate, defaultStoreSettings, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
+import { brl, calculate, defaultStoreSettings, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
-import { comPotenciasV3 } from "../potencias-v3";
+import { comPotenciasV3, finalV3 } from "../potencias-v3";
 
 const dir = new URL("./", import.meta.url);
 const scenarios = JSON.parse(readFileSync(new URL("scenarios.json", dir), "utf8"));
@@ -39,7 +39,10 @@ describe.skipIf(!v3.length)("paridade com a V3", () => {
       // as taxas prontas mudaram em 23/12/2026 (tabela oficial): só a personalizada é comparável com a V3
       if (r.proCosts.some((c) => (c.id === "shopee" && state.shopeeTier !== "custom") || (c.id === "meli" && state.meliTier !== "custom"))) continue;
       validCount++;
-      const keys = ["finalPrice", "calculatedPrice", "roundingDiff", "totalCost", "profit", "filamentCost", "energyCost",
+      // a V3 arredondava para ,99; aqui é ,90 (29/12/2026)
+      const v3Final = finalV3(old.result);
+      if (r.finalPrice !== v3Final) diffs.push(`${tag}: finalPrice V3 com ,90=${v3Final} nova=${r.finalPrice}`);
+      const keys = ["calculatedPrice", "totalCost", "profit", "filamentCost", "energyCost",
         "energyKwh", "baseCost", "proCostsTotal", "totalHours", "grams", "hours", "minutes", "jobName", "materialName",
         "printerName", "hasCustomName", "shouldRound", "proMode"] as const;
       for (const k of keys) {
@@ -50,8 +53,8 @@ describe.skipIf(!v3.length)("paridade com a V3", () => {
         diffs.push(`${tag}: custos PRO\n  V3  =${JSON.stringify(old.result.proCosts)}\n  nova=${JSON.stringify(newCosts)}`);
       }
       // o "(35% sobre o custo)" ao lado do lucro e a linha do arredondamento são novos: a V3 não tinha
-      const hrefSemPct = decodeURIComponent(href!).replace(/ \(-?[\d.,]+% sobre o custo\)/, "").replace(/🔼 Arredondamento: [^\n]+\n/u, "");
-      if (hrefSemPct !== decodeURIComponent(old.href)) diffs.push(`${tag}: texto do WhatsApp diferente`);
+      const hrefSemPct = decodeURIComponent(href!).replace(/ \(-?[\d.,]+% sobre o custo\)/, "").replace(/(🔼|🔽) Arredondamento: [^\n]+\n/u, "");
+      if (hrefSemPct !== decodeURIComponent(old.href).replace(`Preço final: ${brl(old.result.finalPrice)}`, `Preço final: ${brl(v3Final)}`)) diffs.push(`${tag}: texto do WhatsApp diferente`);
     }
     expect(diffs.slice(0, 15).join("\n")).toBe("");
     expect(validCount).toBeGreaterThan(v3.length * 0.3);
