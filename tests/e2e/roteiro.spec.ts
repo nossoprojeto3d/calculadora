@@ -642,6 +642,31 @@ test("taxa do cartão entra no preço, e a seção do lucro mostra quanto do pre
   await expect(page.locator("#lucro-do-preco")).toHaveText("Nesse orçamento, 57% do preço de venda é lucro.");
 });
 
+test("22. o \"i\" de cada custo abre um balão inteiro na tela, sem ligar o custo; o botão de sugestão preenche", async ({ page, isMobile }) => {
+  await page.goto("./");
+  await fillBasic(page);
+  await page.getByRole("tab", { name: "Profissional" }).click();
+  const balao = page.getByRole("tooltip");
+  for (const i of await page.locator("[data-dica]").all()) {
+    // pior caso: o "i" encostado na barra de baixo (ou no fim da tela)
+    await i.evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h") || "0")));
+    if (isMobile) await i.tap(); else await i.click();
+    await expect(balao).toHaveCount(1);
+    const { topo, fim, limite } = await balao.evaluate((e) => ({
+      topo: e.getBoundingClientRect().top, fim: e.getBoundingClientRect().bottom,
+      limite: innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h") || "0"),
+    }));
+    expect(topo).toBeGreaterThan(56);
+    expect(fim).toBeLessThanOrEqual(limite + 1);
+    await page.keyboard.press("Escape");
+    await expect(balao).toHaveCount(0);
+  }
+  await expect(page.locator("#proPackagingToggle")).toHaveAttribute("aria-checked", "false");
+  await page.locator("#proPackagingToggle").click();
+  await page.getByRole("button", { name: /3,50/ }).click();
+  await expect(page.locator("#proPackaging")).toHaveValue("3,5");
+});
+
 test("layout: seções alinhadas entre si e cartões da mesma linha com a mesma altura", async ({ page }) => {
   await page.goto("./");
   await page.getByText("Profissional", { exact: true }).first().click();

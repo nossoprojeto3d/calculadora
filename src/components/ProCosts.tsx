@@ -13,6 +13,13 @@ import { InputField } from "./ui";
 
 const DICA_LARGURA = 300;
 
+/** Sem espaço embaixo (fim da tela ou barra fixa do celular), o balão abre para cima. */
+const caberNaTela = (el: HTMLElement | null) => {
+  if (!el) return;
+  const barra = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--dock-h")) || 0;
+  if (el.getBoundingClientRect().bottom > window.innerHeight - barra) el.style.translate = "0 calc(-100% - 44px)"; // 44px = altura do "i"
+};
+
 export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSettings: () => void }) {
   const { state, resolved, demais, toggle } = calc;
   const isOn = (cost: ProCost) => state.values[proToggleId(cost.id)] === true;
@@ -45,7 +52,7 @@ export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSet
       onPointerLeave={() => setDica((d) => (d?.fixa ? d : null))}><Info size={16} aria-hidden="true" /></button>
   );
   const balao = (id: string, texto: string) => dica?.id === id && (
-    <p id={`dica-${id}`} role="tooltip" className="dica" style={{ left: dica.x, top: dica.y, width: `min(${DICA_LARGURA}px, 100%)` }}>{texto}</p>
+    <p ref={caberNaTela} id={`dica-${id}`} role="tooltip" className="dica" style={{ left: dica.x, top: dica.y, width: `min(${DICA_LARGURA}px, 100%)` }}>{texto}</p>
   );
   const grupo = (custos: ProCost[]) => (
     <>

@@ -384,6 +384,9 @@
     pointer-events: none;
   }
 
+  /* contorno para dentro: por fora cobria o valor do chip */
+  [data-dica]:focus-visible { outline-color: currentColor; outline-offset: -8px; }
+
   /* campo do tamanho de um chip (a % de lucro digitada) */
   .chip-campo .field-box { min-height: 44px; padding: 0 12px; }
   .chip-campo input { height: 42px; font-size: 16px; }

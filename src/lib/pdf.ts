@@ -132,15 +132,16 @@ async function createPdf(header: { title: string; subtitle: string; logo: string
       doc.line(MARGIN_X, y, pageWidth - MARGIN_X, y);
       y += 6;
     },
-    row(label: string, value: string) {
-      doc.setFont("helvetica", "normal");
+    /** forte: subtotais, com o nome em negrito e um respiro embaixo */
+    row(label: string, value: string, forte = false) {
+      doc.setFont("helvetica", forte ? "bold" : "normal");
       doc.setFontSize(10.5);
-      doc.setTextColor(75, 82, 93);
+      if (forte) doc.setTextColor(18, 21, 26); else doc.setTextColor(75, 82, 93);
       doc.text(label, MARGIN_X, y);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(18, 21, 26);
       doc.text(String(value), pageWidth - MARGIN_X, y, { align: "right" });
-      y += 6.5;
+      y += forte ? 9 : 6.5;
     },
     paragraph(text: string) {
       doc.setFont("helvetica", "normal");
@@ -227,9 +228,9 @@ export async function exportPdf(r: CalcResult, settings: StoreSettings) {
     const totalEmpresa = empresa.reduce((soma, c) => soma + c.value, 0);
     r.proCosts.filter((c) => !empresa.includes(c)).forEach(linha);
     if (empresa.length) {
-      pdf.row(t("Custo do produto"), brl(r.totalCost - totalEmpresa));
+      pdf.row(t("Custo do produto"), brl(r.totalCost - totalEmpresa), true);
       empresa.forEach(linha);
-      pdf.row(t("Custo da empresa"), brl(totalEmpresa));
+      pdf.row(t("Custo da empresa"), brl(totalEmpresa), true);
     }
   }
   pdf.row(t("Custo total"), brl(r.totalCost));
