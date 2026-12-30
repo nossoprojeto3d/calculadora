@@ -88,6 +88,9 @@ export const ENERGY = {
   hotFactor: 1.5,
 };
 
+/** Peça que falha também gasta a máquina. A V3 não contava: a comparação com ela desliga aqui. */
+export const FAILURE = { countsWear: true };
+
 export interface Material {
   id: string;
   group: string;
@@ -128,7 +131,7 @@ export type ProCostId =
 export interface ProCost {
   id: ProCostId;
   label: string;
-  /** "currency" soma direto em R$; "percent" incide sobre filamento + energia;
+  /** "currency" soma direto em R$; "percent" incide sobre filamento + energia + desgaste;
    *  "laborMinutes" vira R$ com o valor-hora ((valor-hora ÷ 60) × minutos) */
   unit: "currency" | "percent" | "laborMinutes";
   placeholder: string;
@@ -149,7 +152,7 @@ export const PRO_COSTS: ProCost[] = [
     errorText: "Informe o tempo de preparo, em minutos.", placeholder: "15", emoji: "🧑‍🔧",
     hint: "" },
   { id: "failure",   label: "Margem de falha",     unit: "percent",  placeholder: "10", emoji: "⚠️",
-    hint: "% sobre filamento + energia, pra cobrir peças que falham. O comum é entre 5% e 15%.",
+    hint: "% sobre filamento, energia e desgaste (se ligado), pra cobrir peças que falham. O comum é entre 5% e 15%.",
     shortcuts: [5, 10, 15] },
   { id: "packaging", label: "Embalagem",           unit: "currency", placeholder: "3,00", emoji: "🎁",
     hint: "Caixa, plástico bolha, fita, etiqueta, sacola: tudo o que você gasta pra embalar." },

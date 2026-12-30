@@ -11,7 +11,7 @@
    ========================================================= */
 
 import {
-  CUSTOM_PRINTER_ID, CUSTOM_PRINTER_LIFESPAN_HOURS, DEFAULT_HOURLY_RATE, DEFAULT_JOB_NAME, ENERGY,
+  CUSTOM_PRINTER_ID, CUSTOM_PRINTER_LIFESPAN_HOURS, DEFAULT_HOURLY_RATE, DEFAULT_JOB_NAME, ENERGY, FAILURE,
   GROUP1_PRO_COST_IDS, MATERIALS, MELI_COMMISSION, MELI_PACKAGING_GRAMS, MELI_PRICE_STARTS, MELI_SHIPPING, PRINTERS, PRO_COSTS,
   SHOPEE_TIERS, type FeeTier, type ProCost, type ProCostId,
 } from "./data";
@@ -201,8 +201,9 @@ export function getTaxRate(v: FormValues, mode: Mode) {
  * O tempo de preparo é da mesa inteira e se divide entre as peças; os demais
  * custos já são digitados por peça.
  */
-function proCostValue(cost: ProCost, rawValue: number, baseCost: number, hourlyRate: number, qty: number) {
-  return cost.unit === "percent" ? baseCost * (rawValue / 100)
+function proCostValue(v: FormValues, cost: ProCost, rawValue: number, baseCost: number, hourlyRate: number, qty: number) {
+  const wear = FAILURE.countsWear && bool(v, proToggleId("wear")) ? parseFloat(str(v, proFieldId("wear"))) || 0 : 0;
+  return cost.unit === "percent" ? (baseCost + wear) * (rawValue / 100)
     : cost.unit === "laborMinutes" ? (hourlyRate / 60) * rawValue / qty
     : rawValue;
 }
@@ -246,7 +247,7 @@ export function computeMarketplaceFeeBase(v: FormValues, mode: Mode, settings: S
       if (cost.id === "shopee" || cost.id === "meli" || PRICE_PCT_IDS.includes(cost.id)) return;
       if (!bool(v, proToggleId(cost.id))) return;
       const rawValue = parseFloat(str(v, proFieldId(cost.id))) || 0;
-      const value = proCostValue(cost, rawValue, baseCost, hourlyRate, qty);
+      const value = proCostValue(v, cost, rawValue, baseCost, hourlyRate, qty);
       if (GROUP1_PRO_COST_IDS.includes(cost.id)) group1Total += value;
       else group2NonFeeTotal += value;
     });
@@ -503,7 +504,7 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
       if (!bool(v, proToggleId(cost.id))) return;
       if (PRICE_PCT_IDS.includes(cost.id)) return; // calculado no fim, sobre o preço final
       const rawValue = parseFloat(str(v, proFieldId(cost.id))) || 0;
-      const value = proCostValue(cost, rawValue, baseCost, hourlyRate, qty);
+      const value = proCostValue(v, cost, rawValue, baseCost, hourlyRate, qty);
       proCostsTotal += value;
       if (GROUP1_PRO_COST_IDS.includes(cost.id)) group1ProCostsTotal += value;
       const extra = cost.id === "meli" ? { adType: str(v, "proMeliAdType") } : {};

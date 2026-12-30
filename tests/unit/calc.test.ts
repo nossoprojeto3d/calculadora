@@ -434,6 +434,14 @@ describe("taxas de marketplace", () => {
     expect([valor("card"), valor("fixed"), valor("taxes")].map((x) => +x.toFixed(6))).toEqual([0.05, 0.05, 0.045]);
   });
 
+  it("margem de falha conta o desgaste, só quando ele está ligado", () => {
+    const falha: FormAction[] = [{ type: "toggle", cost: "failure", on: true, settings }, { type: "set", id: "proFailure", value: "10" }];
+    const desgaste: FormAction[] = [{ type: "toggle", cost: "wear", on: true, settings }, { type: "set", id: "proWear", value: "3" }];
+    const valor = (extra: FormAction[]) => { const r = venda("shopee", 20, 0, false, extra); return r.proCosts.find((c) => c.id === "failure")!.value - r.baseCost * 0.1; };
+    expect(valor(falha)).toBeCloseTo(0, 10);
+    expect(valor([...falha, ...desgaste])).toBeCloseTo(0.3, 10);
+  });
+
   it("orçamento salvo antes da taxa do cartão não herda a do formulário aberto", () => {
     let s = initialFormState(settings, "profissional", {});
     const antigo = { ...s.values }; delete antigo.proCardToggle; delete antigo.proCard; delete antigo.proFixedToggle; delete antigo.proFixed;

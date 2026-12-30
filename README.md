@@ -60,7 +60,7 @@ Em `src/lib/data.ts`:
    valor do kWh com impostos. ABS, ASA, PC e nylon usam 1,5 × a potência
    (potência = consumo médio em PLA + 50% de folga: se errar, erra para mais)
 3. **Custos do negócio** (modo Profissional): desgaste, mão de obra, margem de
-   falha (% sobre filamento + energia), embalagem e insumos entram na base do lucro.
+   falha (% sobre filamento + energia + desgaste, se ligado), embalagem e insumos entram na base do lucro.
    O frete é só repassado, sem gerar lucro.
 4. **Lucro** = % sobre a base acima, ou um valor fixo
 5. **Custo da empresa** (taxa do cartão, custos fixos, impostos e taxas de marketplace) incide sobre o **preço final**:

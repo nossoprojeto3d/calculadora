@@ -96,7 +96,7 @@ export const calculo: Traducoes = {
   "Tempo de preparo": ["Tempo de preparação", "Tiempo de preparación", "Prep time"],
   "Informe o tempo de preparo, em minutos.": ["Indique o tempo de preparação, em minutos.", "Indica el tiempo de preparación, en minutos.", "Enter the prep time, in minutes."],
   "Margem de falha": ["Margem de falha", "Margen de fallos", "Failure margin"],
-  "% sobre filamento + energia, pra cobrir peças que falham. O comum é entre 5% e 15%.": ["% sobre filamento + energia, para cobrir peças que falham. O habitual é entre 5% e 15%.", "% sobre filamento + energía, para cubrir piezas que fallan. Lo común es entre 5% y 15%.", "% on filament + energy, to cover parts that fail. Usually between 5% and 15%."],
+  "% sobre filamento, energia e desgaste (se ligado), pra cobrir peças que falham. O comum é entre 5% e 15%.": ["% sobre filamento, energia e desgaste (se ativado), para cobrir peças que falham. O habitual é entre 5% e 15%.", "% sobre filamento, energía y desgaste (si está activado), para cubrir piezas que fallan. Lo común es entre 5% y 15%.", "% on filament, energy and machine wear (if turned on), to cover parts that fail. Usually between 5% and 15%."],
   "Embalagem": ["Embalagem", "Embalaje", "Packaging"],
   "Caixa, plástico bolha, fita, etiqueta, sacola: tudo o que você gasta pra embalar.": ["Caixa, plástico de bolhas, fita, etiqueta, saco: tudo o que gasta para embalar.", "Caja, plástico de burbujas, cinta, etiqueta, bolsa: todo lo que gastas en embalar.", "Box, bubble wrap, tape, label, bag: everything you spend on packing."],
   "Materiais e insumos": ["Materiais e consumíveis", "Materiales e insumos", "Materials and supplies"],
