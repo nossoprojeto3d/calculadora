@@ -149,6 +149,7 @@ function CostBody({ cost, calc, hasError, onOpenSettings }: { cost: ProCost; cal
 
   const prefix = cost.unit === "currency" ? simboloMoeda() : undefined;
   const suffix = cost.unit === "percent" ? "%" : cost.unit === "laborMinutes" ? "min" : undefined;
+  const sugestao = (n: number) => prefix ? brl(n) : `${String(n).replace(".", ",")}${suffix === "min" ? " min" : "%"}`;
 
   return (
     <>
@@ -170,7 +171,7 @@ function CostBody({ cost, calc, hasError, onOpenSettings }: { cost: ProCost; cal
           <div className="flex flex-wrap gap-2">
             {cost.shortcuts.map((s) => (
               <button key={s} type="button" className="chip" aria-pressed={String(v[fieldId]).trim() === String(s)}
-                onClick={() => set(fieldId, String(s))}>{String(s).replace(".", ",")}%</button>
+                onClick={() => set(fieldId, String(s))}>{sugestao(s)}</button>
             ))}
           </div>
           {hint && <p className="hint">{hint}</p>}

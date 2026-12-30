@@ -3,10 +3,10 @@
 // (gerados por tests/parity); o motor novo precisa dar exatamente o mesmo.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, pctDemais, getMeliAdTypeRate, sanitizeDecimal, simboloMoeda, roundTo90, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
+import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, pctDemais, proFieldId, getMeliAdTypeRate, sanitizeDecimal, simboloMoeda, roundTo90, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
 import { comPotenciasV3, finalV3 } from "../potencias-v3";
-import { MELI_PRICE_STARTS, MELI_SHIPPING, MELI_WEIGHT_OPTIONS, PRINTERS, RETIRED_PRINTERS } from "../../src/lib/data";
+import { MELI_PRICE_STARTS, MELI_SHIPPING, MELI_WEIGHT_OPTIONS, PRINTERS, PRO_COSTS, RETIRED_PRINTERS } from "../../src/lib/data";
 import { buildClientWhatsAppText, getClientDetails, mascararWhatsApp } from "../../src/lib/cliente";
 
 const amostra: { scenario: { settings: StoreSettings | null; actions: any[] }; v3: any }[] =
@@ -444,6 +444,17 @@ describe("taxas de marketplace", () => {
     expect(pctDemais(v, "profissional", null, null)).toBe(true);
     expect(pctDemais({ ...v, proFixed: "60" }, "profissional", null, null)).toBe(false);
     expect(pctDemais(v, "basico", null, null)).toBe(false);
+  });
+
+  it("todo custo digitado tem botões de sugestão, e o valor entra igual ao do botão", () => {
+    const automaticos = ["wear", "shopee", "meli"];
+    for (const c of PRO_COSTS.filter((x) => !automaticos.includes(x.id))) {
+      expect(c.shortcuts, c.id).toHaveLength(3);
+      for (const n of c.shortcuts!) {
+        const s = formReducer(initialFormState(defaultStoreSettings(), "profissional", {}), { type: "set", id: proFieldId(c.id), value: String(n) });
+        expect(s.values[proFieldId(c.id)], c.id).toBe(String(n));
+      }
+    }
   });
 
   it("comissão do Mercado Livre: a da categoria, com 5 pontos a mais no Premium; sem escolha, a maior", () => {

@@ -141,6 +141,7 @@ export interface ProCost {
   hint: string;
   fieldLabel?: string;
   errorText?: string;
+  /** botões de sugestão, na unidade do custo; nada vem preenchido */
   shortcuts?: number[];
 }
 
@@ -151,20 +152,24 @@ export const PRO_COSTS: ProCost[] = [
     hint: "Um pouquinho do preço da impressora em cada peça: bico, correias e a própria máquina gastam com o uso. Ligue para ter dinheiro quando precisar de manutenção ou de outra impressora. Calculamos sozinho pelo preço e pela vida útil dela." },
   { id: "labor",     label: "Mão de obra",         unit: "laborMinutes", fieldLabel: "Tempo de preparo",
     errorText: "Informe o tempo de preparo, em minutos.", placeholder: "15", emoji: "🧑‍🔧",
-    hint: "O seu tempo de trabalho: fatiar, preparar a mesa, tirar suportes, lixar, pintar e montar. Some os minutos da mesa inteira, sem contar a impressão. Ligue se você quer receber pelo trabalho além do lucro." },
+    hint: "O seu tempo de trabalho: fatiar, preparar a mesa, tirar suportes, lixar, pintar e montar. Some os minutos da mesa inteira, sem contar a impressão. Ligue se você quer receber pelo trabalho além do lucro.",
+    shortcuts: [5, 15, 30] },
   { id: "failure",   label: "Margem de falha",     unit: "percent",  placeholder: "10", emoji: "⚠️",
     hint: "Uma reserva para as peças que dão errado e vão para o lixo. É uma % sobre filamento, energia e desgaste (se ligado). O comum é 5% a 15%: use mais em peça alta, fina ou demorada.",
     shortcuts: [5, 10, 15] },
   { id: "packaging", label: "Embalagem",           unit: "currency", placeholder: "3,00", emoji: "🎁",
-    hint: "Tudo o que você gasta para embalar uma peça: caixa, sacola, plástico bolha, fita e etiqueta. Ligue se a peça sai embalada." },
+    hint: "Tudo o que você gasta para embalar uma peça: caixa, sacola, plástico bolha, fita e etiqueta. Ligue se a peça sai embalada.",
+    shortcuts: [2, 3.5, 6] },
   { id: "materials", label: "Materiais e insumos", unit: "currency", placeholder: "5,00", emoji: "🧲",
-    hint: "O que vai na peça além do filamento: argola, ímã, parafuso, cola, tinta, NFC. Coloque o valor gasto em cada peça." },
+    hint: "O que vai na peça além do filamento: argola, ímã, parafuso, cola, tinta, NFC. Coloque o valor gasto em cada peça.",
+    shortcuts: [1, 3, 5] },
   { id: "shopee",    label: "Taxa Shopee",         unit: "currency", placeholder: "4,00", emoji: "🛒",
     hint: "O que a Shopee desconta de cada venda: comissão + valor fixo, pela faixa do preço. Ligue só se for vender lá. Vende como CPF e passou de 450 pedidos em 90 dias? São mais R$ 3 por item: use Personalizado." },
   { id: "meli",      label: "Taxa Mercado Livre",  unit: "currency", placeholder: "10,00", emoji: "🛍️",
     hint: "O que o Mercado Livre desconta de cada venda: comissão + envio. Ligue só se for vender lá. A comissão muda por categoria: 11,5% no Clássico para enfeites, vasos e bonecos, 14% para chaveiros, e 5 pontos a mais no Premium. Sem escolher, usamos a maior, para não faltar no seu lucro." },
   { id: "shipping",  label: "Frete",               unit: "currency", placeholder: "15,00", emoji: "🚚",
-    hint: "O envio que sai do seu bolso, por peça. Entra no preço, mas não gera lucro. Não ligue se o cliente paga o frete à parte." },
+    hint: "O envio que sai do seu bolso, por peça. Entra no preço, mas não gera lucro. Não ligue se o cliente paga o frete à parte.",
+    shortcuts: [10, 20, 30] },
   { id: "card",      label: "Taxa do cartão",      unit: "percent",  placeholder: "5", emoji: "💳",
     hint: "O que a maquininha ou o link de pagamento desconta da venda. Muda no débito, no crédito e no parcelado: confira a sua. Não ligue se o cliente paga no Pix ou em dinheiro.",
     shortcuts: [2, 5, 10] },
