@@ -19,7 +19,9 @@ export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSet
     if (!(value > 0)) return null;
     return cost.unit === "percent" ? `${String(value).replace(".", ",")}%` : cost.unit === "laborMinutes" ? `${String(value).replace(".", ",")} min` : brl(value);
   };
-  const [explica, setExplica] = useState(false);
+  const [fixo, setFixo] = useState(false);
+  const [mouse, setMouse] = useState(false);
+  const explica = fixo || mouse;
   const grupo = (custos: ProCost[]) => (
     <>
       <div className="flex flex-wrap gap-2">
@@ -49,9 +51,10 @@ export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSet
       <div role="group" aria-labelledby="custos-empresa" className="flex flex-col gap-3">
         <div className="flex items-center">
           <h3 id="custos-empresa" className="label">{t("Custos da empresa")}</h3>
-          {/* abre no toque: no celular não existe passar o mouse */}
+          {/* o mouse mostra enquanto está em cima; o clique (ou o toque) fixa, e outro fecha */}
           <button type="button" className="-my-3 flex size-11 items-center justify-center text-accent-text" aria-label={t("O que são custos da empresa?")}
-            aria-expanded={explica} aria-controls="explica-empresa" onClick={() => setExplica(!explica)}><Info size={18} aria-hidden="true" /></button>
+            aria-expanded={explica} aria-controls="explica-empresa" onClick={() => { setFixo(!fixo); if (fixo) setMouse(false); }}
+            onPointerEnter={(e) => { if (e.pointerType === "mouse") setMouse(true); }} onPointerLeave={() => setMouse(false)}><Info size={18} aria-hidden="true" /></button>
         </div>
         {explica && (
           <p id="explica-empresa" className="hint cartao !text-ink-2">
