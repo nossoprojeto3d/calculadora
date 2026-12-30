@@ -162,6 +162,4 @@ export const calculo: Traducoes = {
   "185W · Câmara fechada, multicolor com CANVAS": ["185W · Câmara fechada, multicor com CANVAS", "185W · Cámara cerrada, multicolor con CANVAS", "185W · Enclosed chamber, multicolor with CANVAS"],
   "145W · Sem AMS, uma cor por vez": ["145W · Sem AMS, uma cor de cada vez", "145W · Sin AMS, un color a la vez", "145W · Without AMS, one color at a time"],
   "230W · Multicolor com 4 cabeças de impressão": ["230W · Multicolor com 4 cabeças de impressão", "230W · Multicolor con 4 cabezales de impresión", "230W · Multicolor with 4 toolheads"],
-  // várias cores e arredondamento
-  "Arredondamento": ["Arredondamento", "Redondeo", "Rounding"],
 };

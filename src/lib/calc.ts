@@ -471,7 +471,11 @@ export interface CalcResult {
   hours: number; minutes: number; grams: number;
   filamentCost: number; energyCost: number; energyKwh: number; baseCost: number;
   proCosts: ProCostLine[]; proCostsTotal: number; totalCost: number;
-  profit: number; calculatedPrice: number; finalPrice: number; roundingDiff: number;
+  /** lucro real: o que sobra do preço final, já com o arredondamento e as taxas sobre ele */
+  profit: number;
+  /** preço da fórmula, antes do arredondamento */
+  calculatedPrice: number;
+  finalPrice: number;
   shouldRound: boolean; proMode: boolean;
   /** preço sugerido pela fórmula (igual a finalPrice quando não há preço próprio) */
   suggestedPrice: number;
@@ -562,8 +566,6 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
   // 11) preço final, com o arredondamento para ",90" se ligado
   const price = Math.max(calculatedPrice, minPrice);
   const finalPrice = shouldRound ? roundTo90(price) : price;
-  // 12) diferença do arredondamento
-  const roundingDiff = finalPrice - calculatedPrice;
 
   const selectedMaterial = MATERIALS.find((m) => m.id === str(v, "materialSelect"))!;
   const materialName = selectedMaterial.id === "outro"
@@ -585,11 +587,12 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
     calculatedAt: now,
   };
 
-  // 13) preço de venda próprio: as taxas que incidem sobre o preço (Shopee,
+  // 12) preço arredondado ou digitado: as taxas que incidem sobre o preço (Shopee,
   // Mercado Livre, cartão e imposto) são refeitas sobre ele, e o lucro é o que sobra
   const salePrice = parseFloat(str(v, "salePrice")) || 0;
-  if (salePrice > 0) {
-    const price = Math.round(salePrice * 100) / 100;
+  const customPrice = salePrice > 0;
+  if (customPrice || finalPrice !== calculatedPrice) {
+    const price = customPrice ? Math.round(salePrice * 100) / 100 : finalPrice;
     const lines = proCosts.map((c) => {
       if (PRICE_PCT_IDS.includes(c.id)) return { ...c, value: price * (c.rawValue / 100) };
       if (c.id === "shopee") {
@@ -604,12 +607,15 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
     });
     const linesTotal = lines.reduce((sum, c) => sum + c.value, 0);
     const cost = baseCost + linesTotal;
+    const left = price - cost;
     return {
       ...base,
       plateTotal: Math.round(price * qty * 100) / 100,
       proCosts: lines, proCostsTotal: linesTotal, totalCost: cost,
-      profit: price - cost, calculatedPrice: price, finalPrice: price, roundingDiff: 0,
-      suggestedPrice: finalPrice, customPrice: true,
+      // menos de meio centavo é sobra da conta, não prejuízo
+      profit: Math.abs(left) < 0.005 ? 0 : left,
+      calculatedPrice: customPrice ? price : calculatedPrice, finalPrice: price,
+      suggestedPrice: finalPrice, customPrice,
     };
   }
 
@@ -617,7 +623,7 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
     ...base,
     plateTotal: Math.round(finalPrice * qty * 100) / 100,
     proCosts, proCostsTotal, totalCost,
-    profit, calculatedPrice, finalPrice, roundingDiff,
+    profit, calculatedPrice, finalPrice,
     suggestedPrice: finalPrice, customPrice: false,
   };
 }
@@ -660,9 +666,6 @@ export function buildStoreSignatureLine(settings: StoreSettings) {
   return parts.length ? `🏪 ${parts.join(" · ")}` : "";
 }
 
-/** O arredondamento mudou o preço em pelo menos um centavo? */
-export const hasRounding = (r: Pick<CalcResult, "customPrice" | "roundingDiff">) => !r.customPrice && Math.abs(r.roundingDiff) >= 0.005;
-
 /**
  * Mesmo texto da V3, linha por linha. Com várias peças na mesa, os custos
  * saem por peça e entram a quantidade e o total.
@@ -683,9 +686,6 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
       })
     : [];
 
-  // só aparece quando o arredondamento mudou o preço
-  const roundingLine = hasRounding(r) ? [`${r.roundingDiff < 0 ? "🔽" : "🔼"} ${t("Arredondamento")}: ${brl(r.roundingDiff)}`] : [];
-
   const lines = plate ? [
     `🧾 *${t("Orçamento")} — ${t(r.jobName)}*`,
     ``,
@@ -701,7 +701,6 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
     ...proLines,
     `📦 ${t("Custo total")}: ${brl(r.totalCost)}`,
     `📈 ${t("Lucro")}: ${lucroComPct(r)}`,
-    ...roundingLine,
     ``,
     `✅ *${t("Preço por peça")}: ${brl(r.finalPrice)}*`,
     `🧮 *${t("Total")} (${piecesLabel(r.quantity)}): ${brl(r.plateTotal)}*`,
@@ -718,7 +717,6 @@ export function buildWhatsAppText(r: CalcResult, settings: StoreSettings) {
     ...proLines,
     `📦 ${t("Custo total")}: ${brl(r.totalCost)}`,
     `📈 ${t("Lucro")}: ${lucroComPct(r)}`,
-    ...roundingLine,
     ``,
     `✅ *${t("Preço final")}: ${brl(r.finalPrice)}*`,
   ];

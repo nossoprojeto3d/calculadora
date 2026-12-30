@@ -627,7 +627,11 @@ test("% de lucro: fora da tela, mas na mensagem completa", async ({ page }) => {
   const lucro = page.locator("#orcamento dl > div").filter({ has: page.getByText("Lucro", { exact: true }) });
   await expect(lucro).toHaveText(/^Lucro\s*R\$\s[\d.,]+$/);
   const href = await page.getByRole("link", { name: "Enviar no WhatsApp" }).getAttribute("href");
-  expect(decodeURIComponent(href!)).toMatch(/Lucro: R\$\s12,\d\d \(5\d(,\d)?% do preço de venda\)/);
+  const texto = decodeURIComponent(href!), valor = (rotulo: string) => Number(texto.match(new RegExp(rotulo + ": R\\$\\s([\\d,]+)"))![1].replace(",", "."));
+  // já com o arredondamento: custo + lucro fecham com o preço final
+  expect(valor("Custo total") + valor("Lucro")).toBeCloseTo(await price(page), 1);
+  expect(texto).toMatch(/Lucro: R\$\s[\d,]+ \(6\d(,\d)?% do preço de venda\)/);
+  expect(texto).not.toContain("Arredondamento");
 });
 
 test("taxa do cartão entra no preço, e a seção do lucro mostra quanto do preço é lucro", async ({ page }) => {

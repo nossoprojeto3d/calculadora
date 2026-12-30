@@ -23,7 +23,9 @@ function runNew(sc: { settings: StoreSettings | null; actions: any[] }) {
     else if (a.t === "meliTier") d({ type: "meliTier", tier: a.tier === "custom" ? "custom" : null });
   }
   const r = calculate(state.values, state.mode, settings, state.shopeeTier, state.meliTier);
-  return { state, r, href: r ? whatsAppHref(r, settings) : null };
+  // a V3 mostrava custos e lucro de antes do arredondamento
+  const semArred = calculate({ ...state.values, roundToggle: false }, state.mode, settings, state.shopeeTier, state.meliTier);
+  return { state, r, semArred, href: semArred ? whatsAppHref(semArred, settings) : null };
 }
 
 describe.skipIf(!v3.length)("paridade com a V3", () => {
@@ -32,10 +34,10 @@ describe.skipIf(!v3.length)("paridade com a V3", () => {
     let validCount = 0;
     for (const old of v3) {
       const sc = scenarios[old.n];
-      const { state, r, href } = comPotenciasV3(() => runNew(sc));
+      const { state, r, semArred, href } = comPotenciasV3(() => runNew(sc));
       const tag = `cenário ${old.n}`;
       if (!!r !== old.valid) { diffs.push(`${tag}: validade V3=${old.valid} (${old.firstInvalid}) nova=${!!r}`); continue; }
-      if (!r) continue;
+      if (!r || !semArred) continue;
       // as taxas prontas mudaram em 23/12/2026 (tabela oficial): só a personalizada é comparável com a V3
       if (r.proCosts.some((c) => (c.id === "shopee" && state.shopeeTier !== "custom") || (c.id === "meli" && state.meliTier !== "custom"))) continue;
       validCount++;
@@ -44,17 +46,18 @@ describe.skipIf(!v3.length)("paridade com a V3", () => {
       if (r.finalPrice !== v3Final) diffs.push(`${tag}: finalPrice V3 com ,90=${v3Final} nova=${r.finalPrice}`);
       const keys = ["calculatedPrice", "totalCost", "profit", "filamentCost", "energyCost",
         "energyKwh", "baseCost", "proCostsTotal", "totalHours", "grams", "hours", "minutes", "jobName", "materialName",
-        "printerName", "hasCustomName", "shouldRound", "proMode"] as const;
+        "printerName", "hasCustomName", "proMode"] as const;
       for (const k of keys) {
-        if ((r as any)[k] !== old.result[k]) diffs.push(`${tag}: ${k} V3=${old.result[k]} nova=${(r as any)[k]}`);
+        if ((semArred as any)[k] !== old.result[k]) diffs.push(`${tag}: ${k} V3=${old.result[k]} nova=${(semArred as any)[k]}`);
       }
-      const newCosts = r.proCosts.map((c) => ({ id: c.id, rawValue: c.rawValue, value: c.value, adType: c.adType }));
+      if (r.shouldRound !== old.result.shouldRound) diffs.push(`${tag}: arredondamento diferente`);
+      const newCosts = semArred.proCosts.map((c) => ({ id: c.id, rawValue: c.rawValue, value: c.value, adType: c.adType }));
       if (JSON.stringify(newCosts) !== JSON.stringify(old.result.proCosts)) {
         diffs.push(`${tag}: custos PRO\n  V3  =${JSON.stringify(old.result.proCosts)}\n  nova=${JSON.stringify(newCosts)}`);
       }
-      // o "(35% do preço de venda)" ao lado do lucro e a linha do arredondamento são novos: a V3 não tinha
-      const hrefSemPct = decodeURIComponent(href!).replace(/ \(-?[\d.,]+% do preço de venda\)/, "").replace(/(🔼|🔽) Arredondamento: [^\n]+\n/u, "");
-      if (hrefSemPct !== decodeURIComponent(old.href).replace(`Preço final: ${brl(old.result.finalPrice)}`, `Preço final: ${brl(v3Final)}`)) diffs.push(`${tag}: texto do WhatsApp diferente`);
+      // o "(35% do preço de venda)" ao lado do lucro é novo: a V3 não tinha
+      const hrefSemPct = decodeURIComponent(href!).replace(/ \(-?[\d.,]+% do preço de venda\)/, "");
+      if (hrefSemPct !== decodeURIComponent(old.href).replace(`Preço final: ${brl(old.result.finalPrice)}`, `Preço final: ${brl(semArred.finalPrice)}`)) diffs.push(`${tag}: texto do WhatsApp diferente`);
     }
     expect(diffs.slice(0, 15).join("\n")).toBe("");
     expect(validCount).toBeGreaterThan(v3.length * 0.3);

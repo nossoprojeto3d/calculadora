@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowCounterClockwise, CaretDown, CheckCircle, PencilSimple, Play, Storefront, Warning } from "@phosphor-icons/react";
-import { brl, hasRounding, simboloMoeda, formatGrams, formatPrintTime, piecesLabel, proFieldId, sanitizeDecimal, type CalcResult } from "../lib/calc";
+import { brl, simboloMoeda, formatGrams, formatPrintTime, piecesLabel, proFieldId, sanitizeDecimal, type CalcResult } from "../lib/calc";
 import { COMPANY_COST_IDS } from "../lib/data";
 import { hasStoreBranding } from "../lib/cliente";
 import { track } from "../lib/storage";
@@ -29,7 +29,6 @@ function buildSlices(r: CalcResult) {
   if (r.proMode) r.proCosts.forEach((c) => slices.push({ label: t(c.label), value: c.value, color: SLICE_COLORS[c.id], grupo: COMPANY_COST_IDS.includes(c.id) ? "empresa" : "produto" }));
   slices.sort((a, b) => Number(a.grupo === "empresa") - Number(b.grupo === "empresa"));
   slices.push({ label: t("Lucro"), value: r.profit, color: "var(--c-profit)" });
-  if (hasRounding(r)) slices.push({ label: t("Arredondamento"), value: r.roundingDiff, color: "var(--c-rounding)" });
   return slices.filter((s) => s.value > 0);
 }
 
@@ -251,8 +250,7 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
                             ))}
                           </div>
                           <ul className="mt-2 flex flex-col">
-                            {/* arredondamento para baixo: sem fatia na barra, mas a lista fecha com o preço */}
-                            {[...comSubtotais(slices), ...(hasRounding(r) && r.roundingDiff < 0 ? [{ label: t("Arredondamento"), value: r.roundingDiff, color: "var(--c-rounding)" }] : [])].map((s) => (
+                            {comSubtotais(slices).map((s) => (
                               <li key={s.label} className="rp-row flex min-h-[28px] items-center gap-1.5 text-[15px] min-[360px]:gap-2.5">
                                 {s.color && <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: s.color }} aria-hidden="true" />}
                                 <span className={`min-w-0 flex-1 truncate ${s.color ? "" : "font-semibold"}`}>{s.label}</span>

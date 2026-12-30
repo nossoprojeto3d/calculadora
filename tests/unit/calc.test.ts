@@ -25,7 +25,9 @@ function run(sc: { settings: StoreSettings | null; actions: any[] }) {
     else if (a.t === "meliTier") d({ type: "meliTier", tier: a.tier === "custom" ? "custom" : null });
   }
   const r = calculate(state.values, state.mode, settings, state.shopeeTier, state.meliTier);
-  return { r, href: r ? whatsAppHref(r, settings) : null };
+  // a V3 mostrava custos e lucro de antes do arredondamento
+  const semArred = calculate({ ...state.values, roundToggle: false }, state.mode, settings, state.shopeeTier, state.meliTier);
+  return { r, semArred, href: semArred ? whatsAppHref(semArred, settings) : null };
 }
 
 describe("motor de cálculo", () => {
@@ -112,21 +114,20 @@ describe("motor de cálculo", () => {
   it(`${iguais.length} cenários dão o mesmo resultado da V3`, () => {
     expect(iguais.length).toBeGreaterThan(80);
     for (const { scenario, v3 } of iguais) {
-      const { r, href } = comPotenciasV3(() => run(scenario));
+      const { r, semArred, href } = comPotenciasV3(() => run(scenario));
       expect(!!r).toBe(v3.valid);
-      if (!r) continue;
+      if (!r || !semArred) continue;
       expect(r.finalPrice).toBe(finalV3(v3.result));
       expect(r.calculatedPrice).toBe(v3.result.calculatedPrice);
-      expect(r.totalCost).toBe(v3.result.totalCost);
-      expect(r.profit).toBe(v3.result.profit);
-      expect(r.proCosts.map((c) => ({ id: c.id, rawValue: c.rawValue, value: c.value, adType: c.adType })))
+      expect(semArred.totalCost).toBe(v3.result.totalCost);
+      expect(semArred.profit).toBe(v3.result.profit);
+      expect(semArred.proCosts.map((c) => ({ id: c.id, rawValue: c.rawValue, value: c.value, adType: c.adType })))
         .toEqual(v3.result.proCosts.map((c: any) => ({ ...c, adType: c.adType ?? undefined })));
-      // diferenças da V3: o ,90 no lugar do ,99 (29/12/2026), o lucro leva o % do preço (29/12/2026) e o arredondamento ganhou linha (23/12/2026)
-      const lucroV3 = encodeURIComponent(`📈 Lucro: ${brl(r.profit)}\n`);
+      // diferenças da V3: o ,90 no lugar do ,99 (29/12/2026), o lucro leva o % do preço e já inclui o arredondamento (29/12/2026)
+      const lucroV3 = encodeURIComponent(`📈 Lucro: ${brl(semArred.profit)}\n`);
       expect(v3.href).toContain(lucroV3);
-      const arredondou = Math.abs(r.roundingDiff) >= 0.005 ? `${r.roundingDiff < 0 ? "🔽" : "🔼"} Arredondamento: ${brl(r.roundingDiff)}\n` : "";
-      expect(href).toBe(v3.href.replace(lucroV3, encodeURIComponent(`📈 Lucro: ${lucroComPct(r)}\n${arredondou}`))
-        .replace(encodeURIComponent(`Preço final: ${brl(v3.result.finalPrice)}`), encodeURIComponent(`Preço final: ${brl(r.finalPrice)}`)));
+      expect(href).toBe(v3.href.replace(lucroV3, encodeURIComponent(`📈 Lucro: ${lucroComPct(semArred)}\n`))
+        .replace(encodeURIComponent(`Preço final: ${brl(v3.result.finalPrice)}`), encodeURIComponent(`Preço final: ${brl(semArred.finalPrice)}`)));
     }
   });
 });
@@ -272,8 +273,8 @@ describe("peças na mesa", () => {
     // 20% + R$ 4,50 sobre o preço de cada peça (a V3 arredonda a taxa em centavos)
     const base = (r.filamentCost + r.energyCost + 0.5 + 1.5) * 2;
     const fee = Number((((base + 4.5) / 0.8) * 0.2 + 4.5).toFixed(2));
-    expect(value(r, "shopee")).toBe(fee);
     expect(r.finalPrice).toBe(roundTo90(base + fee));
+    expect(value(r, "shopee")).toBeCloseTo(r.finalPrice * 0.2 + 4.5, 10); // cobrada sobre o preço já arredondado
   });
 
   it("desgaste automático é dividido entre as peças", () => {
@@ -330,15 +331,15 @@ describe("preço de venda próprio", () => {
     expect(r.suggestedPrice).toBe(sug.finalPrice);
     expect(r.totalCost).toBeCloseTo(sug.totalCost, 10);
     expect(r.profit).toBeCloseTo(25 - sug.totalCost, 10);
-    expect(r.roundingDiff).toBe(0);
     expect(decodeURIComponent(whatsAppHref(r, settings)).replace(/\u00a0/g, " ")).toContain("✅ *Preço final: R$ 25,00*");
   });
 
-  it("centavos acima de ,90 descem, e o orçamento mostra a diferença", () => {
+  it("centavos acima de ,90 descem, e a diferença sai do lucro", () => {
     const semLucro = calc([{ type: "set", id: "marginFixed", value: "0" }]).totalCost;
     const r = calc([{ type: "set", id: "marginFixed", value: String(20.97 - semLucro) }]);
     expect(r.finalPrice).toBe(20.9);
-    expect(decodeURIComponent(whatsAppHref(r, settings)).replace(/\u00a0/g, " ")).toContain("🔽 Arredondamento: -R$ 0,07");
+    expect(r.profit).toBeCloseTo(20.9 - semLucro, 10);
+    expect(whatsAppHref(r, settings)).not.toContain("Arredondamento");
   });
 
   it("abaixo do custo: lucro negativo", () => {
@@ -407,6 +408,17 @@ describe("taxas de marketplace", () => {
         // e não cobra a mais: sem ,90 a conta fecha exata
         if (!round && sobra > preciso + 0.02) furos.push(`${tipo} a mais: ${p}`);
       }
+    }
+    expect(furos.slice(0, 10)).toEqual([]);
+  });
+
+  it("o lucro mostrado é o que sobra do preço arredondado, depois da cobrança real e do imposto", () => {
+    const furos: string[] = [];
+    for (const tipo of ["shopee", "premium", "classico"] as const) for (const imposto of [0, 6]) for (let lucro = 0.5; lucro < 260; lucro += 0.37) {
+      const r = venda(tipo, lucro, imposto, true);
+      const p = r.finalPrice;
+      const sobra = p - cobra[tipo](p) - (p * imposto) / 100 - r.baseCost;
+      if (Math.abs(sobra - r.profit) > 0.011 || Math.abs(r.totalCost + r.profit - p) > 0.005) furos.push(`${tipo} ${imposto}% preço ${p}: sobra ${sobra.toFixed(2)}, mostra ${r.profit.toFixed(2)}`);
     }
     expect(furos.slice(0, 10)).toEqual([]);
   });
