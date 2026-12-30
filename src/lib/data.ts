@@ -123,7 +123,7 @@ export const DEFAULT_JOB_NAME = "Peça personalizada";
 
 export type ProCostId =
   | "wear" | "labor" | "failure" | "packaging" | "materials"
-  | "shopee" | "meli" | "shipping" | "taxes";
+  | "shopee" | "meli" | "shipping" | "card" | "fixed" | "taxes";
 
 export interface ProCost {
   id: ProCostId;
@@ -161,13 +161,23 @@ export const PRO_COSTS: ProCost[] = [
     hint: "Comissão do tipo de anúncio + envio, já embutidos no preço final." },
   { id: "shipping",  label: "Frete",               unit: "currency", placeholder: "15,00", emoji: "🚚",
     hint: "Valor do frete que você paga ou repassa ao cliente. Não gera lucro." },
+  { id: "card",      label: "Taxa do cartão",      unit: "percent",  placeholder: "5", emoji: "💳",
+    hint: "% que a maquininha ou o link de pagamento cobra sobre o preço final. Muda no débito, no crédito e no parcelado: confira a sua.",
+    shortcuts: [2, 5, 10] },
+  { id: "fixed",     label: "Custos fixos",        unit: "percent",  placeholder: "5", emoji: "🏠",
+    hint: "% do preço para pagar as contas do mês. Para achar a sua: contas do mês ÷ vendas do mês × 100.",
+    shortcuts: [5, 10, 15] },
   { id: "taxes",     label: "Impostos",            unit: "percent",  placeholder: "6", emoji: "🏛️",
-    hint: "% sobre o preço final (MEI, Simples Nacional etc.). Já sai embutido no preço." },
+    hint: "% sobre o preço final. No Simples, começa em 4% (comércio) ou 4,5% (indústria). No MEI: guia do mês ÷ vendas do mês × 100.",
+    shortcuts: [4, 4.5, 6] },
 ];
 
 // Custos que entram na base da margem de lucro (geram lucro proporcional).
-// Os demais (Shopee, Mercado Livre, Frete, Impostos) só são repassados.
+// Os demais (Shopee, Mercado Livre, Frete, Cartão, Custos fixos, Impostos) só são repassados.
 export const GROUP1_PRO_COST_IDS: ProCostId[] = ["wear", "labor", "failure", "packaging", "materials"];
+
+// Custo da empresa: o que vender e manter o negócio cobram. O resto é custo do produto.
+export const COMPANY_COST_IDS: ProCostId[] = ["shopee", "meli", "card", "fixed", "taxes"];
 
 // ---------------------------------------------------------
 // SHOPEE: comissão + taxa fixa pela faixa do preço (tabela CNPJ, em vigor

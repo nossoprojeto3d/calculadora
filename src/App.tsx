@@ -11,7 +11,7 @@ import {
   ArrowUpRight, ClockCounterClockwise, DownloadSimple, GearSix, ImageSquare, InstagramLogo, Minus, Play, Plus, Trash, X,
 } from "@phosphor-icons/react";
 import { CUSTOM_PRINTER_ID, KWH_LOW, KWH_REFERENCE } from "./lib/data";
-import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getPlateQty, moedaAtiva, simboloMoeda } from "./lib/calc";
+import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getPlateQty, lucroPct, moedaAtiva, simboloMoeda } from "./lib/calc";
 import { KEYS, read, readPhotoFile, remove, track, write } from "./lib/storage";
 import { idiomaAtivo, t, usarIdioma, type Idioma } from "./lib/i18n";
 import { SeletorIdioma, SeletorMoeda } from "./components/SeletorIdioma";
@@ -459,6 +459,9 @@ export default function App() {
                 : <InputField key="fixed" id="marginFixed" label={t("Lucro por peça")} prefix={simboloMoeda()} placeholder="15,00"
                     value={str("marginFixed")} onChange={(x) => set("marginFixed", x)} error={err("margin")}
                     hint={t("Esse valor entra inteiro como lucro em cada peça.")} />}
+              {calc.result && calc.result.profit > 0 && (
+                <p id="lucro-do-preco" className="hint -mt-2 !text-ink-2">{t("Nesse orçamento, {pct} do preço de venda é lucro.", { pct: lucroPct(calc.result, 0) })}</p>
+              )}
 
               <label className="-mt-1.5 flex min-h-[44px] cursor-pointer items-center gap-3 [&_.switch-root]:origin-right [&_.switch-root]:scale-[.8]">
                 <span className="flex-1">

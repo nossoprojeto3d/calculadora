@@ -60,7 +60,8 @@ O que mudou da V4 para cá (detalhes em Regras):
 ## Regras
 
 - Nada vai para servidor: orçamentos, configurações, tema e modo ficam no `localStorage`, com as mesmas chaves da V3. Cada abertura começa com um cálculo novo.
-- Imposto e taxas de marketplace incidem sobre o **preço final**: `preço = (custos + lucro + taxa fixa) ÷ (1 − comissão − imposto)`. Não mude a fórmula sem o usuário pedir.
+- Custos do produto × custos da empresa (29/12/2026, pedido do Junior): `COMPANY_COST_IDS` (Shopee, ML, cartão, custos fixos, impostos) separa os dois grupos no formulário, na composição do preço e no PDF completo; a mensagem do WhatsApp segue a ordem da V3. O "i" ao lado de "Custos da empresa" abre no toque.
+- Cartão, custos fixos, imposto e taxas de marketplace incidem sobre o **preço final**: `preço = (custos + lucro + taxa fixa) ÷ (1 − comissão − cartão − custos fixos − imposto)`. Orçamento salvo sem cartão ou custos fixos abre com eles desligados. Não mude a fórmula sem o usuário pedir.
 - Ao mexer em `src/lib/calc.ts` ou `src/lib/form.ts`, rode `npm test` e `npm run paridade`: os resultados precisam continuar iguais aos da V3, fora as diferenças já aprovadas (taxas de marketplace, energia e arredondamento).
 - Energia perto do real, errando para mais (23/12/2026, decisão do Junior): `power` é o **consumo médio em PLA + 50%**, arredondado para cima de 5 em 5 W, e o kWh é **com impostos**. As médias ficam no teste "energia usa o consumo médio" (`tests/unit/calc.test.ts`). O pico foi testado e descartado: só dura enquanto a mesa esquenta. Bambu (wiki, por fontes secundárias) e Prusa são do fabricante; K1C, K1 Max, K2 Plus, Centauri, Kobra 3 e S1, Adventurer 5M e Snapmaker U1 (151 W, 3dpz.net; a fabricante informa ~127 W), Centauri Carbon 2 (123 W) e AD5X (114,6 W), do china-gadgets.de, Kobra X (125 W, 3dheaven.de) e SPARKX i7 (110 a 130 W, drucktipps3d.de), de medições publicadas. Varredura das populares em 24/12/2026: K2 Pro, Hi Combo, Ender-3 V3 KE e H3C têm medição, mas o Junior preferiu não incluir; P3C sem preço no Brasil; Ender-3 V3 SE, K1 e K1 SE sem medição. Só entra na lista impressora com média do fabricante ou medição publicada do próprio modelo. Ender-3 V3 SE e KE, Neptune 4 e 4 Pro, Adventurer 5M Pro, SV06 e Q1 Pro saíram por isso: estão em `RETIRED_PRINTERS` e, onde já estavam salvas, abrem como "Outra impressora" preenchida (não apague de lá). Materiais quentes (`hot` em `MATERIALS`: ABS, ASA, PC e nylon) usam 1,5 × a potência (`ENERGY.hotFactor`): cobre PC na X2D (550 W) e na H2D (395 W). Cada mesa soma 0,1 kWh de aquecimento (`ENERGY.heatUpKwh`, estimativa: 5 min a 1300 W), dividido entre as peças. A potência digitada em "Outra impressora" não leva o 1,5. A referência de R$ 1,10 é a média residencial da ANEEL sem impostos (R$ 0,85, InfoTarifas de junho/2026) com ICMS médio de 17,3% e PIS/Cofins de 5,2% (≈ R$ 1,08), arredondada para cima.
 - Lucro: "Porcentagem" ou "Valor fixo" (opção escolhida pelo Junior em 23/12/2026) mostra só o campo que vale; trocar limpa o outro. A % tem cinco atalhos e o sexto quadradinho ("Outra") é o próprio campo de digitar. Nunca voltar a travar um campo por causa do outro.
@@ -72,7 +73,7 @@ O que mudou da V4 para cá (detalhes em Regras):
 - O jsPDF vem do npm e só carrega no primeiro clique em "PDF" (import dinâmico).
 - Se adicionar um script ou domínio externo, atualize a CSP em `vite.config.ts`.
 - O orçamento para o cliente nunca pode mostrar custos, lucro, taxas ou valor-hora (o teste e2e 10 confere).
-- % de lucro (15/12/2026, pedido do Junior): no orçamento completo (Copiar/WhatsApp e PDF) o lucro sai como "R$ X (Y% sobre o custo)". Na tela aparece só o valor em dinheiro (23/12/2026: não voltar com o % ali). É sobre o **custo total** (`lucroPct`/`lucroComPct` em `calc.ts`), diferente do "lucro = N% do preço" da composição. O texto só difere da V3 nessa linha e na do arredondamento; o teste de paridade aceita. O do cliente não muda.
+- % de lucro (29/12/2026, aprovado pelo Junior): sempre sobre o **preço de venda** (`lucroPct`/`lucroComPct` em `calc.ts`). No orçamento completo sai "R$ X (Y% do preço de venda)" e a seção "Seu lucro" mostra "Nesse orçamento, Y% do preço de venda é lucro". A porcentagem digitada continua sendo sobre o custo. O texto só difere da V3 nessa linha e na do arredondamento; o teste de paridade aceita. O do cliente não muda.
 - Moeda (botão do símbolo no cabeçalho no computador; Configurações → Moeda no celular): Real (padrão), Dólar ou Euro, em `StoreSettings.currency`. Só troca o símbolo e a formatação (`brl()` e `simboloMoeda()` em `calc.ts`, ligados por `usarMoeda()` no `useCalculator`); não converte valores. As médias de preço do filamento e das impressoras (desgaste) são em real, então só entram quando a moeda é Real. Shopee e Mercado Livre continuam em real. Nunca escreva "R$" fixo na tela: use `simboloMoeda()`.
 - Idiomas: Português (Brasil, padrão), Português (Portugal), Español e English (globo do cabeçalho no computador, Configurações no celular); a escolha fica em `np3d_lang` (pt-BR não grava nada). Todo texto visível passa por `t("texto em pt-BR")`, com a chave literal em aspas duplas; as traduções ficam em `src/i18n/*.ts` como `[pt-PT, es, en]`, com `{marcadores}` para valores. O teste `tests/unit/i18n.test.ts` falha se algum `t("...")` ou texto de `data.ts` exibido ficar sem tradução. O idioma só troca textos e o formato das datas (`localeDatas()`): moeda continua a das Configurações (real por padrão) e números no formato brasileiro. O texto em pt-BR é a chave: mudar um texto em pt-BR exige atualizar a linha dele no dicionário.
 - Texto digitado sempre entra como texto no React (nunca `dangerouslySetInnerHTML`). Mantenha isso.
@@ -110,7 +111,7 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 1. A página abre sem erros no console e sem violações de CSP.
 2. Modo Básico: escolher impressora e filamento, preencher gramas e horas. O preço aparece e confere com a fórmula do README (refaça a conta).
 3. Modo Profissional: ligar desgaste, mão de obra e embalagem. O preço sobe de acordo.
-4. Shopee e Mercado Livre: o preço final cobre a comissão (preço × (1 − comissão − imposto) ≈ custos + lucro + taxa fixa).
+4. Shopee e Mercado Livre: o preço final cobre a comissão (preço × (1 − comissão − cartão − custos fixos − imposto) ≈ custos + lucro + taxa fixa).
 5. Arredondamento para ",90" funciona.
 6. "Meus orçamentos": salvar um, apagar com o lixinho e usar "Limpar tudo". Orçamentos salvos pela V3 continuam abrindo.
 7. WhatsApp: confira o `href` e os emojis no texto com `evaluate_script`, sem clicar.
@@ -126,8 +127,9 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 17. Tema claro na primeira visita, mesmo com o aparelho no escuro; a escolha da pessoa fica salva.
 18. Balão das Configurações: aparece para quem nunca as abriu, depois do aviso de cookies, e some de vez ao abrir ou fechar.
 19. WhatsApp da loja: "62993152843" vira "(62) 99315-2843" ao digitar e no número já salvo.
-20. Lucro: na tela só o valor em dinheiro; o % aparece na mensagem e no PDF do completo.
+20. Lucro: a seção "Seu lucro" mostra quanto do preço é lucro; a mensagem e o PDF do completo levam a mesma %.
 21. Mercado Livre: mudar o peso muda o envio e o preço.
+22. Cartão, custos fixos e impostos: os atalhos preenchem a %, os subtotais "Custo do produto" e "Custo da empresa" somam certo e o "i" abre e fecha a explicação.
 
 ## A fazer
 

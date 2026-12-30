@@ -104,7 +104,6 @@ export const telas: Traducoes = {
 
   // Lucro
   "Seu lucro": ["O seu lucro", "Tu ganancia", "Your profit"],
-  "Margem de lucro": ["Margem de lucro", "Margen de ganancia", "Profit margin"],
   "Como você quer lucrar?": ["Como quer lucrar?", "¿Cómo quieres ganar?", "How do you want to profit?"],
   "Porcentagem": ["Percentagem", "Porcentaje", "Percentage"],
   "Valor fixo": ["Valor fixo", "Valor fijo", "Fixed amount"],
@@ -115,6 +114,11 @@ export const telas: Traducoes = {
     "Quanto ganha em cima do custo. Com 100%, o lucro é igual ao custo.",
     "Cuánto ganas sobre el costo. Con 100%, la ganancia es igual al costo.",
     "How much you earn on top of the cost. At 100%, profit equals cost.",
+  ],
+  "Nesse orçamento, {pct} do preço de venda é lucro.": [
+    "Neste orçamento, {pct} do preço de venda é lucro.",
+    "En este presupuesto, {pct} del precio de venta es ganancia.",
+    "In this quote, {pct} of the sale price is profit.",
   ],
   "Esse valor entra inteiro como lucro em cada peça.": [
     "Este valor entra inteiro como lucro em cada peça.",

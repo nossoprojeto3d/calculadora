@@ -98,11 +98,10 @@ describe("motor de cálculo", () => {
     }
   });
 
-  it("lucro no orçamento completo mostra o % sobre o custo", () => {
-    expect(lucroComPct({ profit: 35, totalCost: 100 })).toBe(`${brl(35)} (35% sobre o custo)`);
-    expect(lucroComPct({ profit: 49.61, totalCost: 77.67 })).toBe(`${brl(49.61)} (63,9% sobre o custo)`);
-    expect(lucroComPct({ profit: -5, totalCost: 50 })).toBe(`${brl(-5)} (-10% sobre o custo)`);
-    expect(lucroComPct({ profit: 10, totalCost: 0 })).toBe(brl(10));
+  it("lucro no orçamento completo mostra o % do preço de venda", () => {
+    expect(lucroComPct({ profit: 35, finalPrice: 100 })).toBe(`${brl(35)} (35% do preço de venda)`);
+    expect(lucroComPct({ profit: 5.42, finalPrice: 9 })).toBe(`${brl(5.42)} (60,2% do preço de venda)`);
+    expect(lucroComPct({ profit: -5, finalPrice: 50 })).toBe(`${brl(-5)} (-10% do preço de venda)`);
   });
 
   // as taxas prontas de Shopee e Mercado Livre mudaram em 23/12/2026: aqui ficam os
@@ -122,7 +121,7 @@ describe("motor de cálculo", () => {
       expect(r.profit).toBe(v3.result.profit);
       expect(r.proCosts.map((c) => ({ id: c.id, rawValue: c.rawValue, value: c.value, adType: c.adType })))
         .toEqual(v3.result.proCosts.map((c: any) => ({ ...c, adType: c.adType ?? undefined })));
-      // diferenças da V3: o ,90 no lugar do ,99 (29/12/2026), o lucro leva o % sobre o custo (15/12/2026) e o arredondamento ganhou linha (23/12/2026)
+      // diferenças da V3: o ,90 no lugar do ,99 (29/12/2026), o lucro leva o % do preço (29/12/2026) e o arredondamento ganhou linha (23/12/2026)
       const lucroV3 = encodeURIComponent(`📈 Lucro: ${brl(r.profit)}\n`);
       expect(v3.href).toContain(lucroV3);
       const arredondou = Math.abs(r.roundingDiff) >= 0.005 ? `${r.roundingDiff < 0 ? "🔽" : "🔼"} Arredondamento: ${brl(r.roundingDiff)}\n` : "";
@@ -410,6 +409,40 @@ describe("taxas de marketplace", () => {
       }
     }
     expect(furos.slice(0, 10)).toEqual([]);
+  });
+
+  it("taxa do cartão sai do preço final, sozinha, com imposto, com Shopee e com preço próprio", () => {
+    const cartao: FormAction[] = [{ type: "toggle", cost: "card", on: true, settings }, { type: "set", id: "proCard", value: "5" }];
+    const semShopee: FormAction = { type: "toggle", cost: "shopee", on: false, settings };
+    for (const imposto of [0, 6]) for (const shopee of [false, true]) {
+      const extra = shopee ? cartao : [...cartao, semShopee];
+      const r = venda("shopee", 20, imposto, false, extra);
+      const p = r.finalPrice;
+      expect(p - p * 0.05 - p * imposto / 100 - (shopee ? cobra.shopee(p) : 0) - r.baseCost).toBeCloseTo(20, 1);
+      expect(r.proCosts.find((c) => c.id === "card")!.value).toBeCloseTo(p * 0.05, 1);
+      expect(r.totalCost + r.profit).toBeCloseTo(p, 8);
+      const meu = venda("shopee", 20, imposto, false, [...extra, { type: "set", id: "salePrice", value: "50" }]);
+      expect(meu.profit).toBeCloseTo(50 - 2.5 - 50 * imposto / 100 - (shopee ? 14.5 : 0) - meu.baseCost, 8);
+    }
+  });
+
+  it("cartão, custos fixos e imposto juntos: cada um leva a sua % do preço e o lucro sobra inteiro", () => {
+    const pct = (id: "card" | "fixed", value: string): FormAction[] => [{ type: "toggle", cost: id, on: true, settings }, { type: "set", id: id === "card" ? "proCard" : "proFixed", value }];
+    const r = venda("shopee", 20, 4.5, false, [...pct("card", "5"), ...pct("fixed", "5"), { type: "toggle", cost: "shopee", on: false, settings }]);
+    expect(r.finalPrice * (1 - 0.145)).toBeCloseTo(r.baseCost + 20, 8);
+    const valor = (id: string) => r.proCosts.find((c) => c.id === id)!.value / r.finalPrice;
+    expect([valor("card"), valor("fixed"), valor("taxes")].map((x) => +x.toFixed(6))).toEqual([0.05, 0.05, 0.045]);
+  });
+
+  it("orçamento salvo antes da taxa do cartão não herda a do formulário aberto", () => {
+    let s = initialFormState(settings, "profissional", {});
+    const antigo = { ...s.values }; delete antigo.proCardToggle; delete antigo.proCard; delete antigo.proFixedToggle; delete antigo.proFixed;
+    s = formReducer(s, { type: "toggle", cost: "card", on: true, settings });
+    s = formReducer(s, { type: "set", id: "proCard", value: "5" });
+    s = formReducer(s, { type: "toggle", cost: "fixed", on: true, settings });
+    s = formReducer(s, { type: "restore", snapshot: { mode: "profissional", shopeeTier: null, meliTier: null, values: antigo } } as FormAction);
+    expect(s.values.proCardToggle).toBe(false);
+    expect(s.values.proFixedToggle).toBe(false);
   });
 
   it("preço que não cabe em faixa nenhuma começa na faixa de cima", () => {

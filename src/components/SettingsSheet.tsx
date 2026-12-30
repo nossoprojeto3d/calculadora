@@ -118,7 +118,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
 
   const titulos: Record<TelaConfig, string> = {
     inicio: t("Configurações"), loja: t("Sua loja no orçamento"), impressora: t("Impressora padrão"),
-    kwh: t("Valor do kWh"), lucro: t("Margem de lucro"), valorHora: t("Seu valor-hora"), falha: t("Margem de falha"),
+    kwh: t("Valor do kWh"), lucro: t("Lucro sobre o custo"), valorHora: t("Seu valor-hora"), falha: t("Margem de falha"),
     validade: t("Validade do orçamento"), idioma: t("Idioma"), moeda: t("Moeda"), tema: t("Tema"),
   };
 
@@ -145,7 +145,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
       <Grupo titulo={t("Preços padrão")}>
         <Linha icon={<Printer />} label={t("Impressora")} valor={impressora?.name ?? (RETIRED_PRINTERS[draft.defaultPrinter] ? t("Outra impressora") : t("Nenhuma preferência"))} onClick={() => setTela("impressora")} />
         <Linha icon={<Lightning />} label={t("Valor do kWh")} valor={ou(draft.kwhPrice, `${simbolo} ${draft.kwhPrice}`)} onClick={() => setTela("kwh")} />
-        <Linha icon={<TrendUp />} label={t("Margem de lucro")} valor={ou(draft.marginPct, `${draft.marginPct}%`)} onClick={() => setTela("lucro")} />
+        <Linha icon={<TrendUp />} label={t("Lucro sobre o custo")} valor={ou(draft.marginPct, `${draft.marginPct}%`)} onClick={() => setTela("lucro")} />
         <Linha icon={<Timer />} label={t("Seu valor-hora")} valor={ou(draft.hourlyRate, `${simbolo} ${draft.hourlyRate}`)} onClick={() => setTela("valorHora")} />
         <Linha icon={<Warning />} label={t("Margem de falha")} valor={ou(draft.failurePct, `${draft.failurePct}%`)} onClick={() => setTela("falha")} />
         <Linha icon={<CalendarBlank />} label={t("Validade do orçamento")}
@@ -215,7 +215,7 @@ export function SettingsSheet({ calc, open, onOpenChange, inicio = "inicio", the
         ]} />
     ),
     kwh: campo("kwh", <InputField id="settingsKwh" ariaLabel={t("Valor do kWh")} prefix={simbolo} placeholder="1,10" value={draft.kwhPrice} onChange={dec("kwhPrice")} />),
-    lucro: campo("lucro", <InputField id="settingsMarginPct" ariaLabel={t("Margem de lucro")} suffix="%" placeholder="100" value={draft.marginPct} onChange={dec("marginPct")} />),
+    lucro: campo("lucro", <InputField id="settingsMarginPct" ariaLabel={t("Lucro sobre o custo")} suffix="%" placeholder="100" value={draft.marginPct} onChange={dec("marginPct")} />),
     valorHora: campo("valorHora", <InputField id="settingsHourlyRate" ariaLabel={t("Seu valor-hora")} prefix={simbolo} placeholder="25,00" value={draft.hourlyRate} onChange={dec("hourlyRate")}
       hint={t("Calcula a mão de obra.")} />),
     falha: campo("falha", <InputField id="settingsFailurePct" ariaLabel={t("Margem de falha")} suffix="%" placeholder="10" value={draft.failurePct} onChange={dec("failurePct")}

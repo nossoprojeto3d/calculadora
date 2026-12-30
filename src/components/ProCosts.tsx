@@ -1,7 +1,7 @@
 /* Custos do modo Profissional: cada item liga/desliga e só entra na conta se ligado. */
 import { useState } from "react";
-import { GearSix } from "@phosphor-icons/react";
-import { MELI_WEIGHT_OPTIONS, PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
+import { GearSix, Info } from "@phosphor-icons/react";
+import { COMPANY_COST_IDS, MELI_WEIGHT_OPTIONS, PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
 import {
   getPlateQty, brl, computeAutoWearValue, computeMeliFee, computeShopeeFee, getEffectiveHourlyRate,
   getMeliAdTypeRate, getMeliShipping, proFieldId, proToggleId, simboloMoeda,
@@ -19,10 +19,11 @@ export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSet
     if (!(value > 0)) return null;
     return cost.unit === "percent" ? `${String(value).replace(".", ",")}%` : cost.unit === "laborMinutes" ? `${String(value).replace(".", ",")} min` : brl(value);
   };
-  return (
+  const [explica, setExplica] = useState(false);
+  const grupo = (custos: ProCost[]) => (
     <>
       <div className="flex flex-wrap gap-2">
-        {PRO_COSTS.map((cost) => (
+        {custos.map((cost) => (
           <button key={cost.id} id={proToggleId(cost.id)} type="button" role="switch" aria-checked={isOn(cost)} aria-label={t(cost.label)}
             className="chip" onClick={() => { if (!isOn(cost)) track("custo_ligado", { opcao: cost.id }); toggle(cost.id, !isOn(cost)); }}>
             {t(cost.label)}{isOn(cost) && shown(cost) && <strong className="num font-semibold">{shown(cost)}</strong>}
@@ -30,12 +31,34 @@ export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSet
         ))}
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 empty:hidden">
-        {PRO_COSTS.filter(isOn).map((cost) => (
+        {custos.filter(isOn).map((cost) => (
           <div key={cost.id} className="cartao flex flex-col gap-3 md:last:odd:col-span-2" data-field={proFieldId(cost.id)}>
             <h3 className="text-[16px] font-semibold">{t(cost.label)}</h3>
             <CostBody cost={cost} calc={calc} hasError={state.errors.includes(proFieldId(cost.id))} onOpenSettings={onOpenSettings} />
           </div>
         ))}
+      </div>
+    </>
+  );
+  return (
+    <>
+      <div role="group" aria-labelledby="custos-produto" className="flex flex-col gap-3">
+        <h3 id="custos-produto" className="label">{t("Custos do produto")}</h3>
+        {grupo(PRO_COSTS.filter((c) => !COMPANY_COST_IDS.includes(c.id)))}
+      </div>
+      <div role="group" aria-labelledby="custos-empresa" className="flex flex-col gap-3">
+        <div className="flex items-center">
+          <h3 id="custos-empresa" className="label">{t("Custos da empresa")}</h3>
+          {/* abre no toque: no celular não existe passar o mouse */}
+          <button type="button" className="-my-3 flex size-11 items-center justify-center text-accent-text" aria-label={t("O que são custos da empresa?")}
+            aria-expanded={explica} aria-controls="explica-empresa" onClick={() => setExplica(!explica)}><Info size={18} aria-hidden="true" /></button>
+        </div>
+        {explica && (
+          <p id="explica-empresa" className="hint cartao !text-ink-2">
+            {t("É o que você paga para vender e manter o negócio, mesmo sem estar na peça: taxa do cartão ou do marketplace, impostos e custos fixos, como aluguel, internet, assinaturas, ferramentas e divulgação. Saem de cada venda, por isso são uma % do preço.")}
+          </p>
+        )}
+        {grupo(PRO_COSTS.filter((c) => COMPANY_COST_IDS.includes(c.id)))}
       </div>
     </>
   );
@@ -70,6 +93,9 @@ function CostBody({ cost, calc, hasError, onOpenSettings }: { cost: ProCost; cal
   }
   if (cost.id === "shipping" && v[proToggleId("meli")] && state.meliTier === null) {
     hint = t("O envio do Mercado Livre já está na taxa: não some aqui de novo.");
+  }
+  if (cost.id === "card" && (v[proToggleId("shopee")] || v[proToggleId("meli")])) {
+    hint = t("A Shopee e o Mercado Livre já cobram o pagamento na taxa deles: não some aqui de novo.");
   }
   if (cost.id === "labor") {
     const { rate, isDefault } = getEffectiveHourlyRate(settings);
@@ -113,7 +139,7 @@ function CostBody({ cost, calc, hasError, onOpenSettings }: { cost: ProCost; cal
           <div className="flex flex-wrap gap-2">
             {cost.shortcuts.map((s) => (
               <button key={s} type="button" className="chip" aria-pressed={String(v[fieldId]).trim() === String(s)}
-                onClick={() => set(fieldId, String(s))}>{s}%</button>
+                onClick={() => set(fieldId, String(s))}>{String(s).replace(".", ",")}%</button>
             ))}
           </div>
           <p className="hint">{hint}</p>

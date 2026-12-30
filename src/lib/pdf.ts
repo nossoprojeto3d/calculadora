@@ -5,6 +5,7 @@
    Dois PDFs com o mesmo estilo: o completo (igual à V3) e o do cliente.
    ========================================================= */
 
+import { COMPANY_COST_IDS } from "./data";
 import { brl, buildStoreSignatureLine, hasRounding, lucroComPct, formatDuration, formatGrams, piecesLabel, type CalcResult, type StoreSettings } from "./calc";
 import { formatDate, type ClientDetails } from "./cliente";
 import { t, localeDatas } from "./i18n";
@@ -217,11 +218,19 @@ export async function exportPdf(r: CalcResult, settings: StoreSettings) {
   pdf.row(t("Filamento"), brl(r.filamentCost));
   pdf.row(t("Energia"), brl(r.energyCost));
   if (r.proMode) {
-    r.proCosts.forEach((c) => {
+    const linha = (c: CalcResult["proCosts"][number]) => {
       const label = c.id === "meli" ? `${t(c.label)} (${c.adType === "classico" ? t("Clássico") : t("Premium")})`
         : plate && c.id === "labor" ? t("{rotulo} (preparo da mesa ÷ {n})", { rotulo: t(c.label), n: r.quantity }) : t(c.label);
       pdf.row(label, brl(c.value));
-    });
+    };
+    const empresa = r.proCosts.filter((c) => COMPANY_COST_IDS.includes(c.id));
+    const totalEmpresa = empresa.reduce((soma, c) => soma + c.value, 0);
+    r.proCosts.filter((c) => !empresa.includes(c)).forEach(linha);
+    if (empresa.length) {
+      pdf.row(t("Custo do produto"), brl(r.totalCost - totalEmpresa));
+      empresa.forEach(linha);
+      pdf.row(t("Custo da empresa"), brl(totalEmpresa));
+    }
   }
   pdf.row(t("Custo total"), brl(r.totalCost));
   pdf.row(t("Lucro"), lucroComPct(r));

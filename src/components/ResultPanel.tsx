@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowCounterClockwise, CaretDown, CheckCircle, PencilSimple, Play, Storefront, Warning } from "@phosphor-icons/react";
 import { brl, hasRounding, simboloMoeda, formatGrams, formatPrintTime, piecesLabel, proFieldId, sanitizeDecimal, type CalcResult } from "../lib/calc";
+import { COMPANY_COST_IDS } from "../lib/data";
 import { hasStoreBranding } from "../lib/cliente";
 import { track } from "../lib/storage";
 import type { Calculator } from "../lib/useCalculator";
@@ -13,19 +14,33 @@ import { Acoes, type Compartilhar } from "./Acoes";
 const SLICE_COLORS: Record<string, string> = {
   wear: "var(--c-wear)", labor: "var(--c-labor)", failure: "var(--c-failure)", packaging: "var(--c-packaging)",
   materials: "var(--c-materials)", shopee: "var(--c-shopee)", meli: "var(--c-meli)", shipping: "var(--c-shipping)",
-  taxes: "var(--c-taxes)",
+  card: "var(--c-card)", fixed: "var(--c-fixed)", taxes: "var(--c-taxes)",
 };
+
+/** Sem cor = subtotal de um grupo. */
+interface Slice { label: string; value: number; color?: string; grupo?: "produto" | "empresa" }
 
 /** Partes do preço: filamento, energia, cada custo profissional e lucro (só as maiores que zero). */
 function buildSlices(r: CalcResult) {
-  const slices = [
-    { label: t("Filamento"), value: r.filamentCost, color: "var(--c-filament)" },
-    { label: t("Energia"), value: r.energyCost, color: "var(--c-energy)" },
+  const slices: Slice[] = [
+    { label: t("Filamento"), value: r.filamentCost, color: "var(--c-filament)", grupo: "produto" },
+    { label: t("Energia"), value: r.energyCost, color: "var(--c-energy)", grupo: "produto" },
   ];
-  if (r.proMode) r.proCosts.forEach((c) => slices.push({ label: t(c.label), value: c.value, color: SLICE_COLORS[c.id] }));
+  if (r.proMode) r.proCosts.forEach((c) => slices.push({ label: t(c.label), value: c.value, color: SLICE_COLORS[c.id], grupo: COMPANY_COST_IDS.includes(c.id) ? "empresa" : "produto" }));
+  slices.sort((a, b) => Number(a.grupo === "empresa") - Number(b.grupo === "empresa"));
   slices.push({ label: t("Lucro"), value: r.profit, color: "var(--c-profit)" });
   if (hasRounding(r)) slices.push({ label: t("Arredondamento"), value: r.roundingDiff, color: "var(--c-rounding)" });
   return slices.filter((s) => s.value > 0);
+}
+
+/** Com custo da empresa ligado, a lista ganha o subtotal de cada grupo antes das partes dele. */
+function comSubtotais(slices: Slice[]): Slice[] {
+  if (!slices.some((s) => s.grupo === "empresa")) return slices;
+  const grupo = (g: Slice["grupo"], label: string): Slice[] => {
+    const partes = slices.filter((s) => s.grupo === g);
+    return [{ label, value: partes.reduce((soma, s) => soma + s.value, 0) }, ...partes];
+  };
+  return [...grupo("produto", t("Custo do produto")), ...grupo("empresa", t("Custo da empresa")), ...slices.filter((s) => !s.grupo)];
 }
 
 /** Preço comprido sai em letra menor, para caber na etiqueta. */
@@ -237,10 +252,10 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
                           </div>
                           <ul className="mt-2 flex flex-col">
                             {/* arredondamento para baixo: sem fatia na barra, mas a lista fecha com o preço */}
-                            {[...slices, ...(hasRounding(r) && r.roundingDiff < 0 ? [{ label: t("Arredondamento"), value: r.roundingDiff, color: "var(--c-rounding)" }] : [])].map((s) => (
+                            {[...comSubtotais(slices), ...(hasRounding(r) && r.roundingDiff < 0 ? [{ label: t("Arredondamento"), value: r.roundingDiff, color: "var(--c-rounding)" }] : [])].map((s) => (
                               <li key={s.label} className="rp-row flex min-h-[28px] items-center gap-1.5 text-[15px] min-[360px]:gap-2.5">
-                                <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: s.color }} aria-hidden="true" />
-                                <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                                {s.color && <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: s.color }} aria-hidden="true" />}
+                                <span className={`min-w-0 flex-1 truncate ${s.color ? "" : "font-semibold"}`}>{s.label}</span>
                                 <span className="num text-[13px] text-ink-3">{Math.round((s.value / total) * 100)}%</span>
                                 <span className="num min-w-[76px] whitespace-nowrap text-right font-semibold min-[360px]:min-w-[92px]">{brl(s.value)}</span>
                               </li>

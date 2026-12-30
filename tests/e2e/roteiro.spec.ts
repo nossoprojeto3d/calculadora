@@ -626,7 +626,20 @@ test("% de lucro: fora da tela, mas na mensagem completa", async ({ page }) => {
   const lucro = page.locator("#orcamento dl > div").filter({ has: page.getByText("Lucro", { exact: true }) });
   await expect(lucro).toHaveText(/^Lucro\s*R\$\s[\d.,]+$/);
   const href = await page.getByRole("link", { name: "Enviar no WhatsApp" }).getAttribute("href");
-  expect(decodeURIComponent(href!)).toContain("(150% sobre o custo)");
+  expect(decodeURIComponent(href!)).toMatch(/Lucro: R\$\s12,\d\d \(5\d(,\d)?% do preço de venda\)/);
+});
+
+test("taxa do cartão entra no preço, e a seção do lucro mostra quanto do preço é lucro", async ({ page }) => {
+  await page.goto("./");
+  await fillBasic(page);
+  await page.locator("#roundToggle").click();
+  const antes = await price(page);
+  await expect(page.locator("#lucro-do-preco")).toHaveText("Nesse orçamento, 60% do preço de venda é lucro."); // 150% sobre o custo
+  await page.getByRole("tab", { name: "Profissional" }).click();
+  await page.locator("#proCardToggle").click();
+  await page.fill("#proCard", "5");
+  expect(Math.abs(await price(page) * 0.95 - antes)).toBeLessThan(0.01);
+  await expect(page.locator("#lucro-do-preco")).toHaveText("Nesse orçamento, 57% do preço de venda é lucro.");
 });
 
 test("layout: seções alinhadas entre si e cartões da mesma linha com a mesma altura", async ({ page }) => {

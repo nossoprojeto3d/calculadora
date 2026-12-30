@@ -63,8 +63,8 @@ Em `src/lib/data.ts`:
    falha (% sobre filamento + energia), embalagem e insumos entram na base do lucro.
    O frete é só repassado, sem gerar lucro.
 4. **Lucro** = % sobre a base acima, ou um valor fixo
-5. **Impostos e taxas de marketplace** incidem sobre o **preço final**:
-   `preço = (custos + lucro + taxa fixa) ÷ (1 − comissão − imposto)`
+5. **Custo da empresa** (taxa do cartão, custos fixos, impostos e taxas de marketplace) incide sobre o **preço final**:
+   `preço = (custos + lucro + taxa fixa) ÷ (1 − comissão − cartão − custos fixos − imposto)`
    A faixa (Shopee e Mercado Livre) é sempre a do próprio preço, escolhida sozinha;
    "Personalizado" usa a comissão e o valor fixo digitados. No Mercado Livre, a taxa
    fixa é o envio da tabela `MELI_SHIPPING` (peso da peça + 100 g de embalagem, ou o
@@ -84,7 +84,7 @@ centavos, como na V3.
 **Preço de venda próprio** ("Editar preço" no painel, campo `salePrice`): a
 fórmula acima continua calculando o preço sugerido, mas o preço do orçamento
 passa a ser o digitado (por peça). O que incide sobre o preço é refeito sobre
-ele: imposto = preço × alíquota; Shopee = preço × comissão + taxa fixa da faixa
+ele: cartão, custos fixos e imposto = preço × alíquota; Shopee = preço × comissão + taxa fixa da faixa
 em que o preço cai; Mercado Livre = preço × comissão do anúncio + envio da faixa
 em que o preço cai (faixas personalizadas usam os valores digitados).
 O lucro é o que sobra: `preço − custos`, e pode ficar negativo (o painel avisa).

@@ -58,7 +58,7 @@ export const resultado: Traducoes = {
   "Impressora padrão": ["Impressora predefinida", "Impresora predeterminada", "Default printer"],
   "Nenhuma preferência": ["Sem preferência", "Sin preferencia", "No preference"],
   "Valor do kWh": ["Valor do kWh", "Valor del kWh", "kWh price"],
-  "Margem de lucro": ["Margem de lucro", "Margen de ganancia", "Profit margin"],
+  "Lucro sobre o custo": ["Lucro sobre o custo", "Ganancia sobre el costo", "Profit over cost"],
   "Seu valor-hora": ["O seu valor-hora", "Tu tarifa por hora", "Your hourly rate"],
   "Calcula a mão de obra.": ["Calcula a mão de obra.", "Calcula la mano de obra.", "Used to calculate labor."],
   "Margem de falha": ["Margem de falha", "Margen de fallos", "Failure margin"],

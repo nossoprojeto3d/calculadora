@@ -186,15 +186,18 @@ export function computeAutoWearValue(v: FormValues) {
 // IMPOSTO E BASE DAS TAXAS DE MARKETPLACE
 // ---------------------------------------------------------
 
-/** Alíquota (0–0,99) quando "Impostos" está ligado no modo Profissional. */
+/** Custos que são % do preço final; as alíquotas somam e vão juntas no denominador. */
+const PRICE_PCT_IDS: ProCostId[] = ["card", "fixed", "taxes"];
+
+/** Alíquota somada (0–0,99) do cartão, dos custos fixos e dos impostos ligados no modo Profissional. */
 export function getTaxRate(v: FormValues, mode: Mode) {
-  if (mode !== "profissional" || !bool(v, proToggleId("taxes"))) return 0;
-  const pct = parseFloat(str(v, proFieldId("taxes"))) || 0;
-  return Math.min(Math.max(pct, 0), 99) / 100;
+  if (mode !== "profissional") return 0;
+  const pct = PRICE_PCT_IDS.reduce((sum, id) => sum + (bool(v, proToggleId(id)) ? Math.max(parseFloat(str(v, proFieldId(id))) || 0, 0) : 0), 0);
+  return Math.min(pct, 99) / 100;
 }
 
 /**
- * Valor em R$ (por peça) de um custo profissional digitado (sem Shopee/ML/Impostos).
+ * Valor em R$ (por peça) de um custo profissional digitado (sem Shopee/ML/Cartão/Custos fixos/Impostos).
  * O tempo de preparo é da mesa inteira e se divide entre as peças; os demais
  * custos já são digitados por peça.
  */
@@ -240,7 +243,7 @@ export function computeMarketplaceFeeBase(v: FormValues, mode: Mode, settings: S
 
   if (mode === "profissional") {
     PRO_COSTS.forEach((cost) => {
-      if (cost.id === "shopee" || cost.id === "meli" || cost.id === "taxes") return;
+      if (cost.id === "shopee" || cost.id === "meli" || PRICE_PCT_IDS.includes(cost.id)) return;
       if (!bool(v, proToggleId(cost.id))) return;
       const rawValue = parseFloat(str(v, proFieldId(cost.id))) || 0;
       const value = proCostValue(cost, rawValue, baseCost, hourlyRate, qty);
@@ -498,7 +501,7 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
   if (proMode) {
     PRO_COSTS.forEach((cost) => {
       if (!bool(v, proToggleId(cost.id))) return;
-      if (cost.id === "taxes") return; // calculado no fim, sobre o preço final
+      if (PRICE_PCT_IDS.includes(cost.id)) return; // calculado no fim, sobre o preço final
       const rawValue = parseFloat(str(v, proFieldId(cost.id))) || 0;
       const value = proCostValue(cost, rawValue, baseCost, hourlyRate, qty);
       proCostsTotal += value;
@@ -519,7 +522,7 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
     ? parseFloat(str(v, "marginFixed")) || 0
     : marginBase * ((parseFloat(str(v, "marginPct")) || 0) / 100);
 
-  // 9) impostos: % sobre o preço final → preço = (tudo o mais) ÷ (1 − alíquota)
+  // 9) cartão, custos fixos e impostos: % sobre o preço final → preço = (tudo o mais) ÷ (1 − alíquota)
   const taxRate = proMode ? getTaxRate(v, mode) : 0;
   // começo da faixa de cima, quando o preço não cabe na de baixo (ver pickTier)
   const minPrice = !proMode ? 0
@@ -527,10 +530,15 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
     : bool(v, proToggleId("meli")) ? computeMeliFee(v, mode, settings, meliTier)?.minPrice ?? 0
     : 0;
   if (taxRate > 0) {
-    const taxesCost = PRO_COSTS.find((c) => c.id === "taxes")!;
     const beforeTaxes = totalCost + profit;
     const taxValue = Math.max(beforeTaxes / (1 - taxRate) - beforeTaxes, minPrice * taxRate);
-    proCosts.push({ ...taxesCost, rawValue: taxRate * 100, value: taxValue, hourlyRate });
+    const on = PRO_COSTS.filter((c) => PRICE_PCT_IDS.includes(c.id) && bool(v, proToggleId(c.id)));
+    const pctSum = on.reduce((sum, c) => sum + parseFloat(str(v, proFieldId(c.id))), 0);
+    on.forEach((c) => {
+      // sozinho, leva o valor inteiro: multiplicar por 1 fração mudaria a última casa em relação à V3
+      const share = on.length > 1 ? parseFloat(str(v, proFieldId(c.id))) / pctSum : 1;
+      proCosts.push({ ...c, rawValue: taxRate * 100 * share, value: taxValue * share, hourlyRate });
+    });
     proCostsTotal += taxValue;
     totalCost += taxValue;
   }
@@ -564,12 +572,12 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
   };
 
   // 13) preço de venda próprio: as taxas que incidem sobre o preço (Shopee,
-  // Mercado Livre e imposto) são refeitas sobre ele, e o lucro é o que sobra
+  // Mercado Livre, cartão e imposto) são refeitas sobre ele, e o lucro é o que sobra
   const salePrice = parseFloat(str(v, "salePrice")) || 0;
   if (salePrice > 0) {
     const price = Math.round(salePrice * 100) / 100;
     const lines = proCosts.map((c) => {
-      if (c.id === "taxes") return { ...c, value: price * taxRate };
+      if (PRICE_PCT_IDS.includes(c.id)) return { ...c, value: price * (c.rawValue / 100) };
       if (c.id === "shopee") {
         const rate = tierOfPrice(getTiers(v, "shopee", shopeeTier), price);
         return { ...c, value: price * (rate.commissionPct / 100) + rate.fixedFee };
@@ -620,16 +628,12 @@ export function formatDuration(totalMinutes: number) {
 
 /** Gramas com no máximo 1 casa: "6", "2,3". */
 export const formatGrams = (g: number) => g.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-/** Lucro em % sobre o custo total (a mesma base da margem digitada), ex.: "35%" ou "12,5%". Sem custo: null. */
-function lucroPct(r: Pick<CalcResult, "profit" | "totalCost">): string | null {
-  if (!(r.totalCost > 0)) return null;
-  return `${((r.profit / r.totalCost) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
-}
-/** "R$ 12,00 (35% sobre o custo)": lucro com o % para o orçamento completo (WhatsApp/Copiar e PDF). */
-export function lucroComPct(r: Pick<CalcResult, "profit" | "totalCost">): string {
-  const pct = lucroPct(r);
-  return pct ? `${brl(r.profit)} (${t("{pct} sobre o custo", { pct })})` : brl(r.profit);
-}
+/** Quanto do preço de venda é lucro, ex.: "35%" ou "12,5%". */
+export const lucroPct = (r: Pick<CalcResult, "profit" | "finalPrice">, casas = 1) =>
+  `${((r.profit / r.finalPrice) * 100).toLocaleString("pt-BR", { maximumFractionDigits: casas })}%`;
+/** "R$ 12,00 (35% do preço de venda)": lucro com o % para o orçamento completo (WhatsApp/Copiar e PDF). */
+export const lucroComPct = (r: Pick<CalcResult, "profit" | "finalPrice">) =>
+  `${brl(r.profit)} (${t("{pct} do preço de venda", { pct: lucroPct(r) })})`;
 
 /** "20 peças" */
 export const piecesLabel = (qty: number) => qty === 1 ? t("{n} peça", { n: qty }) : t("{n} peças", { n: qty });
