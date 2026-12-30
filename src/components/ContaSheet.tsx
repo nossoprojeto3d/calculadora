@@ -1,5 +1,5 @@
 /* Conta opcional: e-mail → código → o que está salvo. A calculadora funciona igual sem entrar. */
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CheckCircle, CloudArrowUp, CloudSlash } from "@phosphor-icons/react";
 import { PRINTERS, PRO_COSTS } from "../lib/data";
 import { brl } from "../lib/calc";
@@ -8,6 +8,7 @@ import { CUSTOS_DE_COSTUME, KEYS, loadCustos, read, readJson, remove, track } fr
 import type { Calculator } from "../lib/useCalculator";
 import { t } from "../lib/i18n";
 import { InputField, Sheet } from "./ui";
+import { Verificacao, type Verificador } from "./Verificacao";
 
 /** Código pedido há menos de 10 minutos: quem foi buscar no e-mail volta direto para ele, mesmo se a página recarregou. */
 export function pedidoAberto(): string | null {
@@ -23,6 +24,7 @@ function mensagem(e: unknown): string {
       ? t("Muitos códigos pedidos. Tente de novo em {n} minutos.", { n: Math.ceil(corpo.segundos / 60) })
       : t("Já enviamos um código. Peça outro em {n} segundos.", { n: corpo.segundos || 60 });
     case "muitos-pedidos": return t("Muita gente entrando agora. Tente mais tarde: a calculadora funciona igual sem entrar.");
+    case "verificar": return t("Não deu para confirmar que é uma pessoa. Se aparecer uma caixa, marque e toque de novo em Receber código.");
     case "email-falhou": return t("O e-mail não saiu. Espere um minuto e tente de novo.");
     case "codigo-errado": return corpo.restam > 0 ? t("Código errado. Restam {n} tentativas.", { n: corpo.restam }) : t("Código errado. Peça um novo.");
     case "codigo-vencido": return t("Esse código não vale mais. Peça um novo.");
@@ -40,6 +42,7 @@ export function ContaSheet({ conta, calc, open, onOpenChange }: { conta: ContaHo
   const [ocupado, setOcupado] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [espera, setEspera] = useState(0);
+  const verificador = useRef<Verificador>(null);
   useEffect(() => {
     if (espera <= 0) return;
     const id = setTimeout(() => setEspera(espera - 1), 1000);
@@ -54,7 +57,8 @@ export function ContaSheet({ conta, calc, open, onOpenChange }: { conta: ContaHo
   const pedir = () => tentar(async () => {
     const limpo = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(limpo)) throw new ErroConta("email-invalido");
-    await conta.pedirCodigo(limpo);
+    // no reenvio não há verificação na tela: o servidor já conferiu na última hora
+    await conta.pedirCodigo(limpo, await verificador.current?.pegar());
     setEmail(limpo); setPedido(true); setCodigo(""); setEspera(60);
   });
   const entrar = (c: string) => tentar(async () => {
@@ -150,6 +154,7 @@ export function ContaSheet({ conta, calc, open, onOpenChange }: { conta: ContaHo
     <Sheet open={open} onOpenChange={mudarAberto} title={t("Salve seus custos")} description={t("Entre com seu e-mail e encontre tudo pronto em qualquer aparelho. A gente manda um código, sem senha.")}>
       <form className="flex flex-col gap-4" noValidate onSubmit={enviar(() => void pedir())}>
         <InputField id="contaEmail" kind="email" autoComplete="email" label={t("Seu e-mail")} placeholder="voce@gmail.com" value={email} onChange={(x) => { setEmail(x); setErro(null); }} error={erro} />
+        <Verificacao ref={verificador} />
         <button type="submit" className="btn btn-primary" disabled={ocupado}>{ocupado ? t("Enviando…") : t("Receber código")}</button>
         <button type="button" className="min-h-[44px] text-[14.5px] font-medium text-ink-2 hover:text-ink" onClick={() => mudarAberto(false)}>{t("Continuar sem entrar")}</button>
         <p className="hint text-center">{t("Guardamos seu e-mail, suas configurações, custos e orçamentos (com o nome do cliente, se você preencher) só para isso. Dá para apagar tudo quando quiser.")}</p>

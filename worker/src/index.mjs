@@ -1,6 +1,6 @@
 /* Conta opcional da calculadora (https://calculadora.auto-insta.workers.dev).
    Token no cabeçalho authorization: Bearer.
-   POST /api/entrar {email}              manda o código de 6 dígitos (pelo Worker da Malha)
+   POST /api/entrar {email, turnstile}   manda o código de 6 dígitos (pelo Worker da Malha)
    POST /api/confirmar {email, codigo}   → {token, email} (90 dias, renova com o uso)
    GET  /api/dados                       → {email, versao, dados}
    PUT  /api/dados {versao, dados}       grava se a versão ainda é a mesma; senão 409 com a versão atual
@@ -8,7 +8,7 @@
    POST /api/conta/excluir               apaga a conta e tudo dela (LGPD) */
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4173', 'http://localhost:5173'];
 const HORA = 3600e3, DIA = 86400e3, SESSAO = 90 * DIA;
-// a cota grátis de e-mails é dividida com a Malha e o HY: no máximo 100 códigos por dia aqui
+// a cota grátis de e-mails é dividida com a Malha e o HY: no máximo 100 códigos por dia aqui para e-mails novos
 const CODIGOS_DIA = 100, CODIGOS_POR_IP = 10, CONFIRMACOES_POR_IP = 30, PALPITES = 5, GRAVACOES_HORA = 200;
 const TAMANHO_MAX = 1_500_000; // o D1 aceita até 2 MB por linha
 
@@ -44,7 +44,7 @@ async function chaveIp(req, nome) {
 }
 
 async function entrar(req, env) {
-  const email = normalizaEmail((await corpo(req)).email);
+  const b = await corpo(req), email = normalizaEmail(b.email);
   if (!emailValido(email)) return erro(req, 'email-invalido');
   const t = Date.now();
   const antes = await um(env, 'select envios from codigos where email = ?', email);
@@ -52,9 +52,13 @@ async function entrar(req, env) {
   const ultimo = Math.max(0, ...envios);
   if (t - ultimo < 60e3) return erro(req, 'espere', 429, { segundos: Math.ceil((60e3 - (t - ultimo)) / 1000) });
   if (envios.length >= 5) return erro(req, 'espere', 429, { segundos: Math.ceil((HORA - (t - Math.min(...envios))) / 1000) });
-  if (await estourou(env, 'email:' + email, 1, 59e3)) return erro(req, 'espere', 429, { segundos: 60 });
   if (await estourou(env, await chaveIp(req, 'entrar'), CODIGOS_POR_IP, HORA)) return erro(req, 'muitos-pedidos', 429);
-  if (await estourou(env, 'dia:' + new Date(t).toISOString().slice(0, 10), CODIGOS_DIA, DIA)) return erro(req, 'muitos-pedidos', 429);
+  // robô não gasta os códigos do dia; reenviar na mesma hora não pede de novo
+  if (!envios.length && env.CODIGO_NA_TELA !== '1' && !(await env.CORREIO.humano(String(b.turnstile || '').slice(0, 2048), req.headers.get('cf-connecting-ip') || ''))) return erro(req, 'verificar', 403);
+  if (await estourou(env, 'email:' + email, 1, 59e3)) return erro(req, 'espere', 429, { segundos: 60 });
+  // o teto do dia vale só para e-mail novo: quem já tem conta sempre consegue entrar
+  const temConta = await um(env, 'select 1 as ok from usuarios where email = ?', email);
+  if (!temConta && await estourou(env, 'dia:' + new Date(t).toISOString().slice(0, 10), CODIGOS_DIA, DIA)) return erro(req, 'muitos-pedidos', 429);
   await env.DB.batch([ // faxina: limites e sessões vencidos, e códigos de mais de um dia
     env.DB.prepare('delete from limites where ate < ?').bind(t),
     env.DB.prepare('delete from sessoes where ate < ?').bind(t),

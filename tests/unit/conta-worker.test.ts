@@ -11,7 +11,7 @@ async function api(m: string, p: string, corpo?: unknown, token = "") {
   return { status: r.status as number, ...(await r.json()) as any };
 }
 const login = async (email: string) => {
-  expect((await api("POST", "/api/entrar", { email })).ok).toBe(true);
+  expect((await api("POST", "/api/entrar", { email, turnstile: "gente" })).ok).toBe(true);
   return (await api("POST", "/api/confirmar", { email, codigo: enviados.at(-1) })).token as string;
 };
 const dados = (x: string) => ({ ajustes: { theme: x }, orcamentos: [] });
@@ -32,25 +32,25 @@ test("entra com o código, que só vale uma vez, e não guarda código nem token
 });
 
 test("recusa e-mail inválido, reenvio em menos de 1 minuto e mais de 5 palpites", async () => {
-  expect((await api("POST", "/api/entrar", { email: "ana" })).erro).toBe("email-invalido");
-  await api("POST", "/api/entrar", { email: "a@b.com" });
-  expect(await api("POST", "/api/entrar", { email: "a@b.com" })).toMatchObject({ status: 429, erro: "espere" });
+  expect((await api("POST", "/api/entrar", { email: "ana", turnstile: "gente" })).erro).toBe("email-invalido");
+  await api("POST", "/api/entrar", { email: "a@b.com", turnstile: "gente" });
+  expect(await api("POST", "/api/entrar", { email: "a@b.com", turnstile: "gente" })).toMatchObject({ status: 429, erro: "espere" });
   for (let i = 4; i >= 0; i--) expect(await api("POST", "/api/confirmar", { email: "a@b.com", codigo: "000000" })).toMatchObject({ erro: "codigo-errado", restam: i });
   expect((await api("POST", "/api/confirmar", { email: "a@b.com", codigo: enviados[0] })).erro).toBe("tentativas");
 });
 
 test("código vence em 10 minutos", async () => {
-  await api("POST", "/api/entrar", { email: "a@b.com" });
+  await api("POST", "/api/entrar", { email: "a@b.com", turnstile: "gente" });
   vi.useFakeTimers({ now: Date.now() + 11 * 60e3, toFake: ["Date"] });
   expect((await api("POST", "/api/confirmar", { email: "a@b.com", codigo: enviados[0] })).erro).toBe("codigo-vencido");
 });
 
 test("teto de códigos: 10 por rede por hora e 100 por dia", async () => {
-  for (let i = 0; i < 10; i++) expect((await api("POST", "/api/entrar", { email: `u${i}@b.com` })).ok).toBe(true);
-  expect((await api("POST", "/api/entrar", { email: "u10@b.com" })).erro).toBe("muitos-pedidos");
-  for (let i = 11; i < 101; i++) { ip = `2.2.2.${i}`; expect((await api("POST", "/api/entrar", { email: `u${i}@b.com` })).ok).toBe(true); }
+  for (let i = 0; i < 10; i++) expect((await api("POST", "/api/entrar", { email: `u${i}@b.com`, turnstile: "gente" })).ok).toBe(true);
+  expect((await api("POST", "/api/entrar", { email: "u10@b.com", turnstile: "gente" })).erro).toBe("muitos-pedidos");
+  for (let i = 11; i < 101; i++) { ip = `2.2.2.${i}`; expect((await api("POST", "/api/entrar", { email: `u${i}@b.com`, turnstile: "gente" })).ok).toBe(true); }
   ip = "3.3.3.3";
-  expect((await api("POST", "/api/entrar", { email: "z@b.com" })).erro).toBe("muitos-pedidos");
+  expect((await api("POST", "/api/entrar", { email: "z@b.com", turnstile: "gente" })).erro).toBe("muitos-pedidos");
   expect(enviados).toHaveLength(100);
 });
 
@@ -78,4 +78,16 @@ test("sair encerra só este aparelho; excluir apaga tudo", async () => {
   expect((await api("GET", "/api/dados", undefined, a2)).status).toBe(200);
   await api("POST", "/api/conta/excluir", {}, a2);
   for (const tabela of ["usuarios", "sessoes", "codigos"]) expect(db.prepare(`select count(*) n from ${tabela}`).get()).toEqual({ n: 0 });
+});
+
+test("robô não gasta os códigos do dia, e quem já tem conta entra mesmo com o dia esgotado", async () => {
+  await login("ana@b.com");
+  for (let i = 0; i < 150; i++) { ip = `4.4.4.${i}`; expect(await api("POST", "/api/entrar", { email: `r${i}@b.com`, turnstile: i % 2 ? "falso" : undefined })).toMatchObject({ status: 403, erro: "verificar" }); }
+  expect(enviados).toHaveLength(1);
+  ip = "5.5.5.5";
+  expect((await api("POST", "/api/entrar", { email: "bia@b.com", turnstile: "gente" })).ok).toBe(true);
+  db.exec("update limites set n = 100 where chave like 'dia:%'");
+  expect((await api("POST", "/api/entrar", { email: "novo@b.com", turnstile: "gente" })).erro).toBe("muitos-pedidos");
+  vi.useFakeTimers({ now: Date.now() + 61e3, toFake: ["Date"] });
+  expect((await api("POST", "/api/entrar", { email: "ana@b.com" })).ok).toBe(true); // reenvio na mesma hora não pede verificação
 });

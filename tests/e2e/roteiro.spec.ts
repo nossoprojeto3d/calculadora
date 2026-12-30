@@ -755,6 +755,8 @@ async function ligarServidor(alvo: Page | BrowserContext, s: ReturnType<typeof s
     const original = window.fetch;
     window.fetch = (u, o) => original(typeof u === "string" ? u.replace("https://calculadora.auto-insta.workers.dev/", "/__conta/") : u, o);
   });
+  // a verificação da Cloudflare não roda no navegador de teste: aqui ela aprova na hora
+  await alvo.route(/challenges\.cloudflare\.com/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.turnstile={render:(e,o)=>{window.__humano=o.callback;setTimeout(()=>o.callback(window.__robo?'falso':'gente'),50);return 'x'},reset:()=>setTimeout(()=>window.__humano('gente'),50),remove(){}}" }));
   await alvo.route(CONTA, async (rota) => {
     const q = rota.request();
     const r = await s.fetch(new Request(q.url().replace("/__conta/", "/"), { method: q.method(), headers: await q.allHeaders().then((h) => Object.fromEntries(Object.entries(h).filter(([k]) => !k.startsWith(":")))), body: q.postData() ?? undefined }));
@@ -873,5 +875,19 @@ test("25. conta sem internet: o cálculo segue, avisa que falta enviar e envia q
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.getByText("Tudo salvo na sua conta")).toBeVisible();
   expect(naNuvem(s).ajustes["custo.taxes"]).toBe("6");
+});
+
+test("26. conta: verificação recusada avisa, não manda código e deixa tentar de novo", async ({ page }) => {
+  const s = servidorConta();
+  await ligarServidor(page, s);
+  await page.addInitScript(() => { (window as any).__robo = true; });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.locator("#contaEmail").fill("ana@teste.com");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await expect(page.getByRole("alert")).toContainText("confirmar que é uma pessoa");
+  expect(s.enviados).toHaveLength(0);
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await expect(page.locator("#contaCodigo")).toBeVisible();
 });
 });

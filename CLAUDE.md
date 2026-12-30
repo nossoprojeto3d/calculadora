@@ -59,7 +59,7 @@ O que mudou da V4 para cá (detalhes em Regras):
 
 ## Regras
 
-- Conta opcional (29/12/2026, escolha do Junior: botão "Entrar" no topo, só e-mail + código): `worker/` (servidor e D1 `calculadora`), `src/lib/conta.ts` (junta aparelho, nuvem e a última cópia igual) e `src/components/ContaSheet.tsx`. O e-mail sai pela entrada interna `Correio` do Worker `malha` (repositório nossoprojeto3d.github.io): nenhuma chave fica aqui. Teto de 100 códigos por dia, porque a cota de e-mails é a mesma das vendas do Malha. Ao publicar o servidor: `cd worker && npx wrangler deploy`.
+- Conta opcional (29/12/2026, escolha do Junior: botão "Entrar" no topo, só e-mail + código): `worker/` (servidor e D1 `calculadora`), `src/lib/conta.ts` (junta aparelho, nuvem e a última cópia igual) e `src/components/ContaSheet.tsx`. O e-mail sai pela entrada interna `Correio` do Worker `malha` (repositório nossoprojeto3d.github.io): nenhuma chave fica aqui. Só pede código quem passa pelo Turnstile (`src/components/Verificacao.tsx`, conferido pela entrada `Correio`). Teto de 100 códigos por dia para e-mails novos, porque a cota de e-mails é a mesma das vendas do Malha; quem já tem conta não entra nesse teto. Ao publicar o servidor: `cd worker && npx wrangler deploy`.
 - Custos de costume (`np3d_custos`, com ou sem conta): o último valor digitado em embalagem, falha, cartão, comissão, custos fixos e impostos volta quando o custo é ligado. Nenhum custo liga sozinho.
 - Sem entrar na conta, nada vai para servidor: orçamentos, configurações, tema e modo ficam no `localStorage`, com as mesmas chaves da V3. Cada abertura começa com um cálculo novo.
 - Custos do produto × custos da empresa (29/12/2026, pedido do Junior): `COMPANY_COST_IDS` (Shopee, ML, frete, cartão, comissão de venda, custos fixos, impostos) separa os dois grupos no formulário, na composição do preço e no PDF completo; a mensagem do WhatsApp segue a ordem da V3. Cada custo e cada grupo tem um "i" discreto: o balão (`.dica`, texto em `hint` de `PRO_COSTS`) só aparece ao passar o mouse ou no clique/toque, por cima do conteúdo. O Junior não quer explicação solta na tela: embaixo do campo fica só o que depende dos números.
@@ -136,6 +136,7 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 23. Conta: entra com e-mail e código (errado avisa; recarregar volta no código), e em outro aparelho aparecem tema, custos e orçamentos; apagar num lado some no outro.
 24. Sair limpa o aparelho e mantém a conta; outra pessoa no mesmo aparelho não vê nada; apagar a conta tira tudo da nuvem.
 25. Sem internet: o cálculo segue, a conta mostra "Falta enviar" e envia quando a internet volta.
+26. Verificação "é uma pessoa?" recusada: avisa, não manda código e deixa tentar de novo.
 
 ## A fazer
 

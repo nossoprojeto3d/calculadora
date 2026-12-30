@@ -20,6 +20,6 @@ export function servidorConta() {
     },
     batch: async (l: { run: () => Promise<unknown> }[]) => { for (const q of l) await q.run(); },
   };
-  const env = { DB: D1, CORREIO: { codigoCalculadora: async (_: string, c: string) => { enviados.push(c); } } };
+  const env = { DB: D1, CORREIO: { humano: async (t: string) => t === "gente", codigoCalculadora: async (_: string, c: string) => { enviados.push(c); } } };
   return { db, enviados, fetch: (r: Request): Promise<Response> => worker.fetch(r, env) };
 }

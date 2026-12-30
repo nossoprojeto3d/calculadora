@@ -176,8 +176,8 @@ export function useConta(aoMudar: () => void, aoVencer: () => void) {
     return () => { parar(); window.clearTimeout(timer.current); document.removeEventListener("visibilitychange", voltou); window.removeEventListener("online", online); };
   }, [email, sincronizar]);
 
-  const pedirCodigo = useCallback(async (para: string) => {
-    await api("entrar", "POST", { email: para });
+  const pedirCodigo = useCallback(async (para: string, turnstile = "") => {
+    await api("entrar", "POST", { email: para, turnstile });
     write(KEYS.contaPedido, JSON.stringify({ email: para, em: Date.now() }));
   }, []);
 

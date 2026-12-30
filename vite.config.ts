@@ -6,10 +6,11 @@ import { VitePWA } from "vite-plugin-pwa";
 // Política de segurança (CSP): só entra no build publicado. No modo de
 // desenvolvimento o Vite injeta scripts inline (recarga ao vivo), que a CSP
 // bloquearia. Só roda script do próprio site e das estatísticas (Cloudflare e
-// Google, com consentimento). O gerador de PDF agora vem do próprio app.
+// Google, com consentimento) e da verificação "é uma pessoa?" da conta (Turnstile). O gerador de PDF agora vem do próprio app.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://static.cloudflareinsights.com https://*.googletagmanager.com",
+  "script-src 'self' https://static.cloudflareinsights.com https://*.googletagmanager.com https://challenges.cloudflare.com",
+  "frame-src https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com",
