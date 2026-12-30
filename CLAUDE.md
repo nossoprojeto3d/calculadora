@@ -103,7 +103,7 @@ O que mudou da V4 para cá (detalhes em Regras):
 
 ## Versões salvas
 
-A V4 "Grafite e Violeta" está na tag `backup-oficial-20261223`; a última V4, com as taxas corrigidas, é o commit `c8934fb`. A V5 "Etiqueta" está na tag `backup-oficial-20261224`. O Junior manteve as duas: não apague a da V4 no próximo backup sem perguntar.
+A V4 "Grafite e Violeta" está na tag `backup-oficial-20261223`; a última V4, com as taxas corrigidas, é o commit `c8934fb`. A V5 "Etiqueta" está na tag `backup-oficial-20261224`. A mais recente, com conta opcional, custos do produto × da empresa e lucro real, é a `backup-oficial-20261230`. O Junior manteve as três: não apague a da V4 nem a da V5 sem perguntar.
 
 As tags `estavel-2026-09-23` (V1, violeta/ciano), `backup-tons-dourados` (V2, preto e dourado) e `backup-pre-redesign-20261007` (V3, HTML/CSS/JS puros, antes da V4) são versões históricas. Não apague sem perguntar.
 
@@ -144,6 +144,5 @@ Levantado em 28/12/2026. Ao concluir um item, apague a linha daqui.
 
 - [ ] **Junior:** fazer um orçamento num celular de verdade, abrindo pelo link do Instagram, e ver se o teclado cobre algum campo. Os celulares simulados não pegam isso.
 - [ ] **A partir de 25/01/2027:** ler no Google Analytics onde as pessoas param (`calculo_incompleto`, `orcamento_salvo`, `clique_whatsapp`, `custo_ligado`) antes de mexer no layout. Comparar só dados a partir de 29/12/2026.
-- [ ] Fazer um backup oficial da versão de 28/12/2026 (o último é de 24/12). Não apagar o da V4 sem perguntar.
 - [ ] Baixa prioridade: em telas de 320 px, com zoom de 200%, a página rola para o lado.
 - [ ] **Junior:** entrar na conta pelo navegador de dentro do Instagram, num celular de verdade.
