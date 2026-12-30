@@ -1,6 +1,7 @@
 // Roteiro de teste do CLAUDE.md, automatizado. Roda em celular (Safari e Chrome) e desktop.
 // As contas são refeitas aqui, à mão, com a fórmula do README.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { servidorConta } from "../servidor-conta";
 
 const errors: string[] = [];
 
@@ -742,4 +743,135 @@ test("campos vazios mostram o exemplo com \"Ex.:\", e preço enorme cabe na tela
   await expect(preco).toHaveClass(/preco-enorme/);
   expect(await preco.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+// ---------------------------------------------------------
+// CONTA OPCIONAL (tela de verdade + worker de verdade, com banco na memória)
+// ---------------------------------------------------------
+const CONTA = /calculadora\.auto-insta\.workers\.dev|\/__conta\//;
+async function ligarServidor(alvo: Page | BrowserContext, s: ReturnType<typeof servidorConta>) {
+  // o WebKit do Playwright não deixa simular o preflight (CORS): nele a chamada vai pelo próprio endereço do site
+  if (test.info().project.name.includes("Safari") || test.info().project.name.includes("iPhone")) await alvo.addInitScript(() => {
+    const original = window.fetch;
+    window.fetch = (u, o) => original(typeof u === "string" ? u.replace("https://calculadora.auto-insta.workers.dev/", "/__conta/") : u, o);
+  });
+  await alvo.route(CONTA, async (rota) => {
+    const q = rota.request();
+    const r = await s.fetch(new Request(q.url().replace("/__conta/", "/"), { method: q.method(), headers: await q.allHeaders().then((h) => Object.fromEntries(Object.entries(h).filter(([k]) => !k.startsWith(":")))), body: q.postData() ?? undefined }));
+    await rota.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() });
+  });
+}
+async function entrarNaConta(page: Page, s: ReturnType<typeof servidorConta>, email: string) {
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.locator("#contaEmail").fill(email);
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await expect(page.locator("#contaCodigo")).toBeVisible();
+  await page.locator("#contaCodigo").fill(s.enviados.at(-1)!);
+  await expect(page.getByText("Tudo salvo na sua conta")).toBeVisible();
+}
+const naNuvem = (s: ReturnType<typeof servidorConta>) => JSON.parse(String((s.db.prepare("select dados from usuarios").get() as any)?.dados ?? "null"));
+
+test.describe("conta", () => {
+// o service worker esconderia da simulação as chamadas ao servidor
+test.use({ serviceWorkers: "block" });
+
+test("23. conta: entra pelo código, salva custos, tema e orçamento, e abre tudo em outro aparelho", async ({ page, browser }) => {
+  const s = servidorConta();
+  await ligarServidor(page, s);
+  await page.goto("./");
+  // antes de entrar: um orçamento e o custo do cartão já no aparelho
+  await page.getByRole("tab", { name: "Profissional" }).click();
+  await fillBasic(page);
+  await page.locator("#proCardToggle").click();
+  await page.locator("#proCard").fill("5");
+  await page.locator("#proPackagingToggle").click();
+  await page.locator("#proPackaging").fill("3,50");
+  await page.getByRole("button", { name: "Salvar", exact: false }).first().click();
+
+  // e-mail errado, vazio e código errado
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await expect(page.getByRole("alert")).toContainText("Confira o e-mail");
+  await page.locator("#contaEmail").fill("ana@");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await expect(page.getByRole("alert")).toContainText("Confira o e-mail");
+  await page.locator("#contaEmail").fill("ana@teste.com");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await page.locator("#contaCodigo").fill("000000");
+  await expect(page.getByRole("alert")).toContainText("Restam 4 tentativas");
+  // saiu para ver o e-mail e a página recarregou: volta direto no código
+  await page.reload();
+  await expect(page.locator("#contaCodigo")).toBeVisible();
+  await page.locator("#contaCodigo").fill(s.enviados[0]);
+  await expect(page.getByText("Tudo salvo na sua conta")).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("Taxa do cartão");
+  await expect(page.getByRole("dialog")).toContainText("R$ 3,50");
+  await expect.poll(() => naNuvem(s)?.orcamentos.length).toBe(1);
+
+  // outro aparelho, vazio
+  const outro = await browser.newContext({ locale: "pt-BR", reducedMotion: "reduce", serviceWorkers: "block", baseURL: test.info().project.use.baseURL });
+  await outro.addInitScript(() => { localStorage.setItem("nossoprojeto3d-medicao", "denied"); localStorage.setItem("np3d_settings_seen", "1"); });
+  await outro.route(/googletagmanager|cloudflareinsights|google-analytics/, (r) => r.abort());
+  await ligarServidor(outro, s);
+  s.db.exec("delete from limites; update codigos set envios = '[]'"); // sem esperar 1 minuto pelo segundo código
+  const p2 = await outro.newPage();
+  await p2.goto("./");
+  await entrarNaConta(p2, s, "ana@teste.com");
+  await p2.getByRole("button", { name: "Voltar a calcular" }).click();
+  await p2.getByRole("tab", { name: "Profissional" }).click();
+  await p2.locator("#proCardToggle").click();
+  await expect(p2.locator("#proCard")).toHaveValue("5");
+  await p2.getByRole("button", { name: "Meus orçamentos" }).click();
+  await expect(p2.getByRole("dialog").getByRole("listitem")).toHaveCount(1);
+  await expect(p2.getByRole("dialog")).toContainText("Salvos na sua conta.");
+  // apaga aqui: some também no primeiro
+  await p2.getByRole("button", { name: "Limpar tudo" }).click();
+  await expect.poll(() => naNuvem(s)?.orcamentos.length, { timeout: 10_000 }).toBe(0);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("np3d_history") || "[]").length)).toBe(0);
+  await outro.close();
+});
+
+test("24. conta: sair limpa o aparelho, outra pessoa não vê nada, e apagar tira tudo da nuvem", async ({ page }) => {
+  const s = servidorConta();
+  await ligarServidor(page, s);
+  await page.goto("./");
+  await page.evaluate(() => localStorage.setItem("np3d_custos", JSON.stringify({ card: "7" })));
+  await entrarNaConta(page, s, "ana@teste.com");
+  await expect.poll(() => naNuvem(s)?.ajustes["custo.card"]).toBe("7");
+  await page.getByRole("button", { name: "Sair da conta" }).click();
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("np3d_custos"))).toBeNull();
+
+  await entrarNaConta(page, s, "bia@teste.com");
+  await expect(page.getByRole("dialog")).not.toContainText("Taxa do cartão");
+  await page.getByRole("button", { name: "Apagar minha conta" }).click();
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.getByRole("button", { name: "Apagar minha conta" }).click();
+  await page.getByRole("button", { name: "Apagar conta", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  expect(s.db.prepare("select email from usuarios").all().map((x: any) => x.email)).toEqual(["ana@teste.com"]);
+});
+
+test("25. conta sem internet: o cálculo segue, avisa que falta enviar e envia quando volta", async ({ page }) => {
+  const s = servidorConta();
+  await ligarServidor(page, s);
+  await page.goto("./");
+  await entrarNaConta(page, s, "ana@teste.com");
+  await page.getByRole("button", { name: "Voltar a calcular" }).click();
+  await page.route(CONTA, (r) => r.abort());
+  await page.getByRole("tab", { name: "Profissional" }).click();
+  await page.locator("#proTaxesToggle").click();
+  await page.locator("#proTaxes").fill("6");
+  await page.waitForTimeout(3600);
+  await page.locator("#contaBtn").click();
+  await expect(page.getByText("Falta enviar.")).toBeVisible();
+  await page.getByRole("button", { name: "Sair da conta" }).click(); // sem enviar, não sai: perderia dado
+  await expect(page.getByRole("alert")).toContainText("Sem conexão");
+  await page.unroute(CONTA);
+  await ligarServidor(page, s);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.getByText("Tudo salvo na sua conta")).toBeVisible();
+  expect(naNuvem(s).ajustes["custo.taxes"]).toBe("6");
+});
 });

@@ -5,7 +5,8 @@ desgaste da máquina, mão de obra, embalagem, taxas da Shopee e do Mercado Livr
 frete, impostos e lucro. Gera o orçamento pronto para o WhatsApp e em PDF.
 
 Publicada em **https://nossoprojeto3d.com.br/calculadora/**. Funciona sem servidor:
-tudo fica no aparelho de quem usa.
+tudo fica no aparelho de quem usa. Quem quiser entra com o e-mail (código, sem senha)
+e encontra as configurações, os custos e os orçamentos em qualquer aparelho.
 
 V5: Vite + React + TypeScript + Tailwind v4, com identidade própria
 ("Etiqueta") e o logo da Nosso Projeto 3D recolorido em violeta.
@@ -118,11 +119,20 @@ No painel do orçamento, "Compartilhar orçamento com:" escolhe o que WhatsApp, 
 
 ## O que fica salvo no aparelho (localStorage)
 
-Nada é enviado para servidor nenhum. Ficam salvos no navegador de quem usa:
+Sem entrar na conta, nada é enviado para servidor nenhum. Ficam salvos no navegador de quem usa:
 os orçamentos em "Meus orçamentos", as Configurações da loja (e o logo), o tema, o modo
 (Básico/Profissional) e a potência da "Outra impressora". As chaves são as mesmas
 da V3, então quem já usava não perde nada. Cada vez que a página é aberta, a
 calculadora começa com um cálculo novo.
+
+## Conta opcional (`worker/`)
+
+Worker `calculadora` e banco D1 `calculadora` na Cloudflare (plano grátis). Guarda o e-mail
+e uma cópia do que fica no aparelho; "Apagar minha conta" remove tudo. O código sai pelo
+Worker `malha`, por ligação interna, então aqui não existe chave de e-mail.
+
+    cd worker && npx wrangler deploy                                    # publicar
+    npx wrangler d1 execute calculadora --remote --file schema.sql      # só ao criar o banco
 
 ## Segurança
 

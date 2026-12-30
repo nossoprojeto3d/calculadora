@@ -1,11 +1,12 @@
 /* =========================================================
    ARMAZENAMENTO NO APARELHO (localStorage)
    Mesmas chaves da V3: quem já usa mantém orçamentos, configurações,
-   tema e modo. Nada vai para servidor.
+   tema e modo. Só quem entra na conta (conta.ts) tem uma cópia na nuvem.
    ========================================================= */
 
 import { defaultStoreSettings, formatPrintTime, moedaAtiva, type CalcResult, type Moeda, type Mode, type StoreSettings } from "./calc";
 import { mascararWhatsApp } from "./cliente";
+import type { ProCostId } from "./data";
 import type { SavedFormState } from "./form";
 import { t, localeDatas } from "./i18n";
 
@@ -23,18 +24,36 @@ export const KEYS = {
   storeLogo: "np3d_store_logo",
   exportMode: "np3d_export_mode",
   lang: "np3d_lang",
+  /** último valor digitado em cada custo que costuma se repetir */
+  custos: "np3d_custos",
+  conta: "np3d_conta",
+  contaBase: "np3d_conta_base",
+  contaEnviado: "np3d_conta_enviado",
+  contaDono: "np3d_conta_dono",
+  contaPedido: "np3d_conta_pedido",
 } as const;
+
+// a conta escuta as gravações para saber o que enviar
+let ouvinte: ((key: string) => void) | null = null;
+export function aoGravar(f: (key: string) => void) {
+  ouvinte = f;
+  return () => { if (ouvinte === f) ouvinte = null; };
+}
 
 export function read(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 export function write(key: string, value: string) {
-  try { localStorage.setItem(key, value); } catch { /* armazenamento cheio ou bloqueado */ }
+  if (read(key) === value) return;
+  try { localStorage.setItem(key, value); } catch { return; /* armazenamento cheio ou bloqueado */ }
+  ouvinte?.(key);
 }
 export function remove(key: string) {
-  try { localStorage.removeItem(key); } catch { /* sem problema */ }
+  if (read(key) === null) return;
+  try { localStorage.removeItem(key); } catch { return; /* sem problema */ }
+  ouvinte?.(key);
 }
-function readJson<T>(key: string): T | null {
+export function readJson<T>(key: string): T | null {
   try { return JSON.parse(read(key) || "null"); } catch { return null; }
 }
 
@@ -52,6 +71,16 @@ export function loadCustomPrinter(): { power?: string; price?: string } {
 }
 export function saveCustomPrinter(power: string, price: string) {
   write(KEYS.customPrinter, JSON.stringify({ power: power.trim(), price: price.trim() }));
+}
+
+/** Custos que costumam ser iguais em toda peça. Mão de obra, materiais e frete mudam a cada pedido: ficam de fora. */
+export const CUSTOS_DE_COSTUME: readonly ProCostId[] = ["packaging", "failure", "card", "commission", "fixed", "taxes"];
+export type CustosDeCostume = Partial<Record<ProCostId, string>>;
+export const loadCustos = (): CustosDeCostume => readJson(KEYS.custos) || {};
+/** Guarda o que a pessoa digitou (campo apagado: esquece). */
+export function saveCusto(id: ProCostId, value: string) {
+  const { [id]: _, ...resto } = loadCustos();
+  write(KEYS.custos, JSON.stringify(value.trim() ? { ...resto, [id]: value } : resto));
 }
 
 // ---------------------------------------------------------

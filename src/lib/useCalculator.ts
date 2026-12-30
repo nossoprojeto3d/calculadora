@@ -8,12 +8,12 @@ import { t, type Idioma } from "./i18n";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { PRO_COSTS, type ProCostId } from "./data";
 import type { Mesa } from "./fatiador";
-import {
+import { sanitizeDecimal,
   calculate, pctDemais, getProgressItems, proFieldId, proToggleId, resolveDerived, validateAll, type Mode, type StoreSettings, usarMoeda } from "./calc";
 import { formReducer, initialFormState, type SavedFormState } from "./form";
 import {
-  KEYS, budgetEntry, loadCustomPrinter, loadHistory, loadMode, loadStoreLogo, loadStoreSettings, newBudgetId, remove,
-  saveCustomPrinter, saveStoreLogo, saveStoreSettings, storeHistory, track, write, type SavedBudget,
+  CUSTOS_DE_COSTUME, KEYS, budgetEntry, loadCustomPrinter, loadCustos, loadHistory, loadMode, loadStoreLogo, loadStoreSettings, newBudgetId, remove,
+  saveCusto, saveCustomPrinter, saveStoreLogo, saveStoreSettings, storeHistory, track, write, type SavedBudget,
 } from "./storage";
 
 export type Toast = { text: string; at: number } | null;
@@ -157,8 +157,12 @@ export function useCalculator(idioma: Idioma = "pt-BR") {
   // ---------------------------------------------------------
   // AÇÕES
   // ---------------------------------------------------------
-  const set = useCallback((id: string, value: string | boolean) => dispatch({ type: "set", id, value }), []);
-  const toggle = useCallback((cost: ProCostId, on: boolean) => dispatch({ type: "toggle", cost, on, settings }), [settings]);
+  const set = useCallback((id: string, value: string | boolean) => {
+    dispatch({ type: "set", id, value });
+    const custo = CUSTOS_DE_COSTUME.find((c) => proFieldId(c) === id);
+    if (custo) saveCusto(custo, sanitizeDecimal(String(value)));
+  }, []);
+  const toggle = useCallback((cost: ProCostId, on: boolean) => dispatch({ type: "toggle", cost, on, settings, costume: loadCustos()[cost] }), [settings]);
   const setMode = useCallback((mode: Mode) => {
     dispatch({ type: "mode", mode });
     track("modo_alterado", { modo: mode });
@@ -197,6 +201,7 @@ export function useCalculator(idioma: Idioma = "pt-BR") {
       dispatch({ type: "applySettings", settings: next, onlyIfEmpty: true });
     } else {
       remove(KEYS.settings);
+      remove(KEYS.custos);
       setSettings(loadStoreSettings());
     }
   }, []);
@@ -209,7 +214,21 @@ export function useCalculator(idioma: Idioma = "pt-BR") {
     return dataUrl === null || saved === dataUrl;
   }, []);
 
+  /** O aparelho recebeu dados da conta: relê tudo. Orçamento em andamento não é mexido, só completa campo vazio. */
+  const recarregar = useCallback(() => {
+    const s = loadStoreSettings(), p = loadCustomPrinter();
+    setSettings(s);
+    setStoreLogoState(loadStoreLogo());
+    setHistory(loadHistory());
+    const v = state.values;
+    if (p.power && !String(v.customPrinterPower ?? "").trim()) dispatch({ type: "set", id: "customPrinterPower", value: p.power });
+    if (p.price && !String(v.customPrinterPrice ?? "").trim()) dispatch({ type: "set", id: "customPrinterPrice", value: p.price });
+    const intocado = !budgetId && ["jobName", "materialSelect", "printHours", "printMinutes", "printGrams"].every((id) => !String(v[id] ?? "").trim());
+    dispatch(intocado ? { type: "clear", settings: s } : { type: "applySettings", settings: s, onlyIfEmpty: true });
+  }, [state.values, budgetId]);
+
   return {
+    recarregar,
     storeLogo, updateStoreLogo, productPhoto, setProductPhoto,
     state, resolved, validation, result, complete, pendingPro, demais, progress, settings, history, budgetId, toast, clearedBackup,
     set, toggle, setMode, submit, clearAll, fillExample, updateSettings,

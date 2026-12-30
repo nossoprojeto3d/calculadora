@@ -59,7 +59,9 @@ O que mudou da V4 para cá (detalhes em Regras):
 
 ## Regras
 
-- Nada vai para servidor: orçamentos, configurações, tema e modo ficam no `localStorage`, com as mesmas chaves da V3. Cada abertura começa com um cálculo novo.
+- Conta opcional (29/12/2026, escolha do Junior: botão "Entrar" no topo, só e-mail + código): `worker/` (servidor e D1 `calculadora`), `src/lib/conta.ts` (junta aparelho, nuvem e a última cópia igual) e `src/components/ContaSheet.tsx`. O e-mail sai pela entrada interna `Correio` do Worker `malha` (repositório nossoprojeto3d.github.io): nenhuma chave fica aqui. Teto de 100 códigos por dia, porque a cota de e-mails é a mesma das vendas do Malha. Ao publicar o servidor: `cd worker && npx wrangler deploy`.
+- Custos de costume (`np3d_custos`, com ou sem conta): o último valor digitado em embalagem, falha, cartão, comissão, custos fixos e impostos volta quando o custo é ligado. Nenhum custo liga sozinho.
+- Sem entrar na conta, nada vai para servidor: orçamentos, configurações, tema e modo ficam no `localStorage`, com as mesmas chaves da V3. Cada abertura começa com um cálculo novo.
 - Custos do produto × custos da empresa (29/12/2026, pedido do Junior): `COMPANY_COST_IDS` (Shopee, ML, frete, cartão, comissão de venda, custos fixos, impostos) separa os dois grupos no formulário, na composição do preço e no PDF completo; a mensagem do WhatsApp segue a ordem da V3. Cada custo e cada grupo tem um "i" discreto: o balão (`.dica`, texto em `hint` de `PRO_COSTS`) só aparece ao passar o mouse ou no clique/toque, por cima do conteúdo. O Junior não quer explicação solta na tela: embaixo do campo fica só o que depende dos números.
 - Margem de falha (29/12/2026, aprovado pelo Junior): incide sobre filamento + energia + desgaste (se ligado), como na skill `preco-peca`. A V3 não contava o desgaste; a comparação com ela desliga `FAILURE.countsWear`.
 - Cartão, comissão de venda, custos fixos, imposto e taxas de marketplace incidem sobre o **preço final**: `preço = (custos + lucro + taxa fixa) ÷ (1 − comissão − cartão − comissão de venda − custos fixos − imposto)`. Se as % somam 99% ou mais, os campos ficam pendentes e um aviso pede para diminuir (`pctDemais`). Orçamento salvo sem cartão, comissão ou custos fixos abre com eles desligados. Não mude a fórmula sem o usuário pedir.
@@ -131,6 +133,9 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 20. Lucro: a seção "Seu lucro" mostra quanto do preço é lucro; a mensagem e o PDF do completo levam a mesma %.
 21. Mercado Livre: mudar o peso muda o envio e o preço; mudar a comissão muda a taxa e o preço.
 22. Cartão, custos fixos e impostos: os atalhos preenchem a %, os subtotais "Custo do produto" e "Custo da empresa" somam certo e o "i" de cada custo abre o balão no mouse e no toque, um por vez, sem ligar o custo; fecha tocando fora ou com Esc.
+23. Conta: entra com e-mail e código (errado avisa; recarregar volta no código), e em outro aparelho aparecem tema, custos e orçamentos; apagar num lado some no outro.
+24. Sair limpa o aparelho e mantém a conta; outra pessoa no mesmo aparelho não vê nada; apagar a conta tira tudo da nuvem.
+25. Sem internet: o cálculo segue, a conta mostra "Falta enviar" e envia quando a internet volta.
 
 ## A fazer
 
@@ -139,4 +144,5 @@ Levantado em 28/12/2026. Ao concluir um item, apague a linha daqui.
 - [ ] **Junior:** fazer um orçamento num celular de verdade, abrindo pelo link do Instagram, e ver se o teclado cobre algum campo. Os celulares simulados não pegam isso.
 - [ ] **A partir de 25/01/2027:** ler no Google Analytics onde as pessoas param (`calculo_incompleto`, `orcamento_salvo`, `clique_whatsapp`, `custo_ligado`) antes de mexer no layout. Comparar só dados a partir de 29/12/2026.
 - [ ] Fazer um backup oficial da versão de 28/12/2026 (o último é de 24/12). Não apagar o da V4 sem perguntar.
-- [ ] Baixa prioridade: em telas de 320 px o subtítulo do cabeçalho corta ("Calculadora de impress…") e, com zoom de 200%, a página rola para o lado.
+- [ ] Baixa prioridade: em telas de 320 px, com zoom de 200%, a página rola para o lado.
+- [ ] **Junior:** entrar na conta pelo navegador de dentro do Instagram, num celular de verdade.

@@ -51,7 +51,7 @@ const WEAR_TRIGGERS = new Set(["printerSelect", "printHours", "printMinutes", "p
 
 export type FormAction =
   | { type: "set"; id: string; value: string | boolean }
-  | { type: "toggle"; cost: ProCostId; on: boolean; settings: StoreSettings }
+  | { type: "toggle"; cost: ProCostId; on: boolean; settings: StoreSettings; costume?: string }
   | { type: "sliced"; plate: Mesa }
   | { type: "shopeeTier"; tier: ShopeeTier }
   | { type: "meliTier"; tier: MeliTier }
@@ -181,7 +181,7 @@ function mergeColors(values: FormValues): FormValues {
 }
 
 /** Liga/desliga um custo profissional (bindProCostEvents + exclusividade das taxas). */
-function toggleCost(state: FormState, cost: ProCostId, on: boolean, settings: StoreSettings): FormState {
+function toggleCost(state: FormState, cost: ProCostId, on: boolean, settings: StoreSettings, costume?: string): FormState {
   let s: FormState = { ...state, values: { ...state.values, [proToggleId(cost)]: on } };
   const fieldId = proFieldId(cost);
 
@@ -190,6 +190,9 @@ function toggleCost(state: FormState, cost: ProCostId, on: boolean, settings: St
     s.errors = s.errors.filter((e) => e !== fieldId);
     return s;
   }
+
+  // já vem com o valor que a pessoa costuma usar
+  if (costume && !String(s.values[fieldId] ?? "").trim()) s = setField(s, fieldId, costume);
 
   if (cost === "wear") s.lastAutoWear = recalcWear(s.values, s.lastAutoWear);
 
@@ -222,7 +225,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
       return setField(state, action.id, action.value);
 
     case "toggle":
-      return toggleCost(state, action.cost, action.on, action.settings);
+      return toggleCost(state, action.cost, action.on, action.settings, action.costume);
 
     case "sliced":
       return applySliced(state, action.plate);

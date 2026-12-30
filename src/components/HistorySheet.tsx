@@ -7,8 +7,8 @@ import type { Calculator } from "../lib/useCalculator";
 import { Sheet } from "./ui";
 import { t } from "../lib/i18n";
 
-export function HistorySheet({ calc, open, onOpenChange, onOpened }: {
-  calc: Calculator; open: boolean; onOpenChange: (o: boolean) => void; onOpened: () => void;
+export function HistorySheet({ naConta, calc, open, onOpenChange, onOpened }: {
+  naConta: boolean; calc: Calculator; open: boolean; onOpenChange: (o: boolean) => void; onOpened: () => void;
 }) {
   const { history, budgetId, clearedBackup } = calc;
   const [query, setQuery] = useState("");
@@ -23,7 +23,7 @@ export function HistorySheet({ calc, open, onOpenChange, onOpened }: {
   };
 
   return (
-    <Sheet open={open} onOpenChange={close} title={t("Meus orçamentos")} description={t("Salvos só neste aparelho.")}
+    <Sheet open={open} onOpenChange={close} title={t("Meus orçamentos")} description={naConta ? t("Salvos na sua conta.") : t("Salvos só neste aparelho.")}
       footer={history.length ? (
         <button type="button" onClick={calc.clearHistory}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-3 text-[14.5px] font-medium text-danger hover:bg-danger-soft">

@@ -1,5 +1,5 @@
 /* Avisos: toast rápido, popup de apoio (1x por semana), instruções de instalação no iPhone e banner de instalar. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useLayoutEffect, type CSSProperties } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { DeviceMobile, Export, Heart, InstagramLogo, X } from "@phosphor-icons/react";
@@ -115,6 +115,12 @@ export function useDicaConfig() {
 export function DicaConfig({ onAbrir, onFechar, onFora }: { onAbrir: () => void; onFechar: () => void; onFora: () => void }) {
   const caixa = useRef<HTMLDivElement>(null);
   const inicio = useRef(window.scrollY);
+  // a seta aponta para a engrenagem, que fica antes do botão da conta (de largura variável)
+  const [seta, setSeta] = useState(15);
+  useLayoutEffect(() => {
+    const g = document.getElementById("configBtn")?.getBoundingClientRect(), c = caixa.current?.getBoundingClientRect();
+    if (g && c) setSeta(c.right - (g.left + g.width / 2) - 7);
+  }, []);
   useEffect(() => {
     // rolou a página: sai da frente do formulário
     const rolou = () => { if (Math.abs(window.scrollY - inicio.current) > 48) onFora(); };
@@ -126,7 +132,7 @@ export function DicaConfig({ onAbrir, onFechar, onFora }: { onAbrir: () => void;
     return () => { window.removeEventListener("scroll", rolou); document.removeEventListener("pointerdown", tocou); document.removeEventListener("keydown", tecla); };
   });
   return (
-    <div ref={caixa} className="dica-config" role="status">
+    <div ref={caixa} className="dica-config" role="status" style={{ "--seta": `${seta}px` } as CSSProperties}>
       <div className="flex items-start gap-1">
         <p className="flex-1 pt-2 text-[15px] font-semibold leading-tight">{t("Deixe a calculadora do seu jeito")}</p>
         <button type="button" className="flex size-9 shrink-0 items-center justify-center rounded-full" aria-label={t("Fechar aviso")} onClick={onFechar}>

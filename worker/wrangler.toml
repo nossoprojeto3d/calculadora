@@ -1,0 +1,18 @@
+# Conta opcional da calculadora: login por código no e-mail e cópia dos dados da pessoa.
+# Publicar: npx wrangler deploy --config worker/wrangler.toml (não vai sozinho no push do site).
+# Sem segredos: o e-mail sai pelo Worker da Malha (entrada interna Correio), que já tem a chave da Brevo.
+name = "calculadora"
+main = "src/index.mjs"
+compatibility_date = "2026-11-01"
+account_id = "2f0d4ffc032753fd4c4c951f4516020c"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "calculadora"
+database_id = "PENDENTE"
+
+[[services]]
+binding = "CORREIO"
+service = "malha"
+entrypoint = "Correio"

@@ -33,7 +33,7 @@ interface InputFieldProps {
   suffix?: string;
   placeholder?: string;
   /** "decimal" (vírgula), "numeric" (inteiro) ou texto livre */
-  kind?: "decimal" | "numeric" | "text" | "tel";
+  kind?: "decimal" | "numeric" | "text" | "tel" | "email";
   hint?: ReactNode;
   error?: string | null;
   disabled?: boolean;
@@ -58,9 +58,9 @@ export function InputField({
         {prefix && <span className="affix">{prefix}</span>}
         <input
           id={id}
-          className={kind === "text" || kind === "tel" ? "text" : undefined}
-          type="text"
-          inputMode={kind === "decimal" ? "decimal" : kind === "numeric" ? "numeric" : kind === "tel" ? "tel" : "text"}
+          className={kind === "text" || kind === "tel" || kind === "email" ? "text" : undefined}
+          type={kind === "email" ? "email" : "text"}
+          inputMode={kind === "decimal" ? "decimal" : kind === "numeric" ? "numeric" : kind === "tel" || kind === "email" ? kind : "text"}
           autoComplete={autoComplete}
           enterKeyHint="next"
           value={kind === "decimal" ? draft ?? value.replace(".", ",") : value}

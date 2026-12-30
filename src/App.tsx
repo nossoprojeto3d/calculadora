@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import {
-  ArrowUpRight, ClockCounterClockwise, DownloadSimple, GearSix, ImageSquare, InstagramLogo, Minus, Play, Plus, Trash, X,
+  ArrowUpRight, ClockCounterClockwise, DownloadSimple, GearSix, ImageSquare, InstagramLogo, Minus, Play, Plus, Trash, User, X,
 } from "@phosphor-icons/react";
 import { CUSTOM_PRINTER_ID, KWH_LOW, KWH_REFERENCE } from "./lib/data";
 import { PLATE_QTY_MAX, brl, formatDuration, formatGrams, getPlateQty, lucroPct, moedaAtiva, simboloMoeda } from "./lib/calc";
@@ -24,6 +24,8 @@ import { Acoes, useCompartilhar, type Compartilhar } from "./components/Acoes";
 import { ArquivoFatiado } from "./components/ArquivoFatiado";
 import { ConvitesColuna, ConvitesLista } from "./components/Convites";
 import { HistorySheet } from "./components/HistorySheet";
+import { ContaSheet, pedidoAberto } from "./components/ContaSheet";
+import { useConta } from "./lib/conta";
 import { SettingsSheet, type TelaConfig } from "./components/SettingsSheet";
 import { DicaConfig, IosInstallDialog, QuickToast, SupportDialog, useDicaConfig } from "./components/Overlays";
 import { BotoesMiniCalc, MiniCalcs, type QualCalc } from "./components/MiniCalcs";
@@ -50,11 +52,9 @@ const FREE_POPUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 // ---------------------------------------------------------
 // TEMA (Sistema / Claro / Escuro). Padrão: claro; o mesmo vale em public/tema.js
 // ---------------------------------------------------------
+const temaSalvo = (): Theme => { const s = read(KEYS.theme); return s === "system" || s === "dark" ? s : "light"; };
 function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = read(KEYS.theme);
-    return saved === "system" || saved === "dark" ? saved : "light";
-  });
+  const [theme, setTheme] = useState<Theme>(temaSalvo);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: light)");
     const apply = () => {
@@ -137,6 +137,12 @@ export default function App() {
   const [miniCalcs, setMiniCalcs] = useState<Record<QualCalc, boolean>>({ simples: false, horas: false });
   const [theme, setTheme] = useTheme();
   const install = useInstall();
+  // conta opcional: o que chega da nuvem entra no aparelho e a tela relê
+  const [contaOpen, setContaOpen] = useState(() => pedidoAberto() !== null);
+  const conta = useConta(
+    () => { calc.recarregar(); setTheme(temaSalvo()); usarIdioma(read(KEYS.lang)); setIdioma(idiomaAtivo()); },
+    () => calc.showToast(t("Entre de novo para continuar salvando na sua conta.")),
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpenState] = useState(false);
   const [settingsInicio, setSettingsInicio] = useState<TelaConfig>("inicio");
@@ -273,12 +279,12 @@ export default function App() {
           zIndex: "var(--z-header)", background: "color-mix(in oklab, var(--bg) 97%, transparent)", paddingTop: "env(safe-area-inset-top)",
           backdropFilter: "blur(20px) saturate(160%)", WebkitBackdropFilter: "blur(20px) saturate(160%)",
         }}>
-        <div className="relative mx-auto flex h-[60px] max-w-[1180px] items-center gap-2 px-4 sm:px-6">
+        <div className="relative mx-auto flex h-[60px] max-w-[1180px] items-center gap-2 px-4 max-[359px]:gap-1 sm:px-6">
           <a href="./" className="flex min-w-0 flex-1 items-center gap-2.5">
-            <img src={`${import.meta.env.BASE_URL}assets/logo.png`} alt="" width={30} height={36} className="brand-logo h-9 w-auto" />
+            <img src={`${import.meta.env.BASE_URL}assets/logo.png`} alt="" width={30} height={36} className="brand-logo h-9 w-auto max-[359px]:hidden" />
             <span className="flex min-w-0 flex-col leading-tight">
-              <span className="truncate text-[16px] font-bold">Nosso Projeto 3D</span>
-              <span className="truncate text-[13px] text-ink-2">{t("Calculadora de impressão 3D")}</span>
+              <span className="truncate text-[16px] font-bold max-[359px]:text-[14px]">Nosso Projeto 3D</span>
+              <span className="truncate text-[13px] text-ink-2">{desktop ? t("Calculadora de impressão 3D") : t("Calculadora 3D")}</span>
             </span>
           </a>
           {install.canInstall && desktop && (
@@ -298,10 +304,14 @@ export default function App() {
               </span>
             )}
           </button>
-          <button type="button" className="icon-btn" aria-label={t("Configurações")} title={t("Configurações")} onClick={() => abrirConfig("engrenagem")}>
+          <button id="configBtn" type="button" className="icon-btn" aria-label={t("Configurações")} title={t("Configurações")} onClick={() => abrirConfig("engrenagem")}>
             <GearSix size={21} />
           </button>
-          {dica.visivel && !historyOpen && !supportOpen && <DicaConfig onAbrir={() => abrirConfig("dica")} onFechar={dica.dispensar} onFora={dica.esconder} />}
+          <button id="contaBtn" type="button" className={conta.email ? "icon-btn" : "conta-entrar"} aria-label={conta.email ? t("Sua conta") : undefined} title={conta.email ? t("Sua conta") : undefined}
+            onClick={() => { track("conta_aberta"); setContaOpen(true); }}>
+            {conta.email ? <span className="conta-inicial" aria-hidden="true">{conta.email[0].toUpperCase()}</span> : <>{desktop && <User size={18} aria-hidden="true" />}{t("Entrar")}</>}
+          </button>
+          {dica.visivel && !historyOpen && !supportOpen && !contaOpen && <DicaConfig onAbrir={() => abrirConfig("dica")} onFechar={dica.dispensar} onFora={dica.esconder} />}
         </div>
       </header>
 
@@ -481,7 +491,7 @@ export default function App() {
             </div>
             {/* no computador só aparece aqui quando a tela é baixa e não cabe na coluna do orçamento */}
             {desktop ? <ConvitesColuna className="convites-reserva" /> : <ConvitesLista />}
-            <p className="hint text-center">{t("Tudo fica salvo só no seu aparelho. Nada é enviado pra lugar nenhum.")}</p>
+            <p className="hint text-center">{conta.email ? t("Tudo fica salvo neste aparelho e na sua conta.") : t("Sem entrar, tudo fica salvo só no seu aparelho. Nada é enviado pra lugar nenhum.")}</p>
             {desktop && footer}
           </div>
         </div>
@@ -493,7 +503,8 @@ export default function App() {
 
       {!desktop && <PriceDock calc={calc} share={share} onCalculate={onCalculate} onJumpTo={jumpTo} />}
 
-      <HistorySheet calc={calc} open={historyOpen} onOpenChange={setHistoryOpen}
+      <ContaSheet conta={conta} calc={calc} open={contaOpen} onOpenChange={setContaOpen} />
+      <HistorySheet naConta={!!conta.email} calc={calc} open={historyOpen} onOpenChange={setHistoryOpen}
         onOpened={() => document.getElementById("calculadora")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })} />
       <SettingsSheet calc={calc} open={settingsOpen} onOpenChange={setSettingsOpenState} inicio={settingsInicio} theme={theme} onTheme={setTheme}
         idioma={idioma} onIdioma={trocarIdioma} desktop={desktop}
