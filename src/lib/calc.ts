@@ -12,7 +12,7 @@
 
 import {
   CUSTOM_PRINTER_ID, CUSTOM_PRINTER_LIFESPAN_HOURS, DEFAULT_HOURLY_RATE, DEFAULT_JOB_NAME, ENERGY, FAILURE,
-  GROUP1_PRO_COST_IDS, MATERIALS, MELI_COMMISSION, MELI_PACKAGING_GRAMS, MELI_PRICE_STARTS, MELI_SHIPPING, PRINTERS, PRO_COSTS,
+  GROUP1_PRO_COST_IDS, MATERIALS, MELI_CLASSICO_OPTIONS, MELI_PREMIUM_EXTRA, MELI_PACKAGING_GRAMS, MELI_PRICE_STARTS, MELI_SHIPPING, PRINTERS, PRO_COSTS,
   SHOPEE_TIERS, type FeeTier, type ProCost, type ProCostId,
 } from "./data";
 import { t } from "./i18n";
@@ -74,7 +74,7 @@ export function emptyValues(): FormValues {
     materialSelect: "", pricePerKg: "", customMaterialName: "",
     jobName: "", plateQty: "1", printHours: "", printMinutes: "", printGrams: "",
     marginPct: "", marginFixed: "", roundToggle: true,
-    proMeliAdType: "premium", proMeliWeight: "",
+    proMeliAdType: "premium", proMeliWeight: "", proMeliPct: "",
     proShopeeCustomPct: "", proShopeeCustomFixed: "",
     proMeliCustomPct: "", proMeliCustomFixed: "",
     // dados do orçamento para o cliente (não entram na conta)
@@ -305,7 +305,9 @@ const tierOfPrice = (tiers: FeeTier[], price: number) =>
 
 export function getMeliAdTypeRate(v: FormValues) {
   const adType = str(v, "proMeliAdType") === "classico" ? "classico" : "premium";
-  return { adType, commissionPct: MELI_COMMISSION[adType] } as const;
+  const chosen = parseFloat(str(v, "proMeliPct")) || 0; // guardada como a do Clássico
+  const classico = chosen || Math.max(...MELI_CLASSICO_OPTIONS);
+  return { adType, commissionPct: classico + (adType === "premium" ? MELI_PREMIUM_EXTRA : 0), chosen } as const;
 }
 
 /** Linha da tabela de envio: o peso escolhido, ou o da peça com a folga da embalagem. */

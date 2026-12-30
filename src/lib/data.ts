@@ -162,7 +162,7 @@ export const PRO_COSTS: ProCost[] = [
   { id: "shopee",    label: "Taxa Shopee",         unit: "currency", placeholder: "4,00", emoji: "🛒",
     hint: "O que a Shopee desconta de cada venda: comissão + valor fixo, pela faixa do preço. Ligue só se for vender lá. Vende como CPF e passou de 450 pedidos em 90 dias? São mais R$ 3 por item: use Personalizado." },
   { id: "meli",      label: "Taxa Mercado Livre",  unit: "currency", placeholder: "10,00", emoji: "🛍️",
-    hint: "O que o Mercado Livre desconta de cada venda: comissão + envio. Ligue só se for vender lá. A comissão muda por categoria (em geral 10% a 14% no Clássico e 15% a 19% no Premium): se a sua for outra, use Personalizado e some o envio no valor fixo." },
+    hint: "O que o Mercado Livre desconta de cada venda: comissão + envio. Ligue só se for vender lá. A comissão muda por categoria: 11,5% no Clássico para enfeites, vasos e bonecos, 14% para chaveiros, e 5 pontos a mais no Premium. Sem escolher, usamos a maior, para não faltar no seu lucro." },
   { id: "shipping",  label: "Frete",               unit: "currency", placeholder: "15,00", emoji: "🚚",
     hint: "O envio que sai do seu bolso, por peça. Entra no preço, mas não gera lucro. Não ligue se o cliente paga o frete à parte." },
   { id: "card",      label: "Taxa do cartão",      unit: "percent",  placeholder: "5", emoji: "💳",
@@ -189,7 +189,7 @@ export const COMPANY_COST_IDS: ProCostId[] = ["shopee", "meli", "shipping", "car
 // ---------------------------------------------------------
 // SHOPEE: comissão + taxa fixa pela faixa do preço (tabela CNPJ, em vigor
 // desde 01/10/2026). CPF com mais de 450 pedidos em 90 dias paga mais R$ 3.
-// Fonte: https://seller.shopee.com.br/edu/article/18483 (lida em 23/12/2026)
+// Fonte: https://seller.shopee.com.br/edu/article/18483 (lida em 29/12/2026)
 // ---------------------------------------------------------
 export interface FeeTier { min: number; max: number; commissionPct: number; fixedFee: number }
 
@@ -206,11 +206,17 @@ export const SHOPEE_TIERS: FeeTier[] = [
 // MERCADO LIVRE: comissão do tipo de anúncio + envio por peso e preço. Desde
 // 02/03/2026 o envio substitui o custo fixo por venda abaixo de R$ 79.
 // Vale para reputação verde ou sem reputação, em Full, Coleta e Agências.
-// Tabela oficial: https://www.mercadolivre.com.br/ajuda/40538 (não abre para
-// leitura automática; valores conferidos em 23/12/2026 em três cópias iguais:
-// hunterhub.com.br, milewa.com.br e terazi.com.br)
+// Tabela oficial, conferida linha a linha em 29/12/2026:
+// https://www.mercadolivre.com.br/ajuda/40538
 // ---------------------------------------------------------
-export const MELI_COMMISSION = { classico: 12, premium: 17 };
+/**
+ * Comissão do Clássico, que muda por categoria; o Premium cobra 5 pontos a mais.
+ * Conferido em 29/12/2026 em mercadolivre.com.br/landing/custos-de-venda/tarifas-de-venda:
+ * vasos, bonecos e lembrancinhas 11,5%; chaveiros 14%. Sem escolha vale a maior,
+ * para o lucro nunca sair menor que o prometido.
+ */
+export const MELI_CLASSICO_OPTIONS = [10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14];
+export const MELI_PREMIUM_EXTRA = 5;
 
 /** Onde começa cada coluna de preço de MELI_SHIPPING. */
 export const MELI_PRICE_STARTS = [0, 19, 49, 79, 100, 120, 150, 200];

@@ -3,7 +3,7 @@
 // (gerados por tests/parity); o motor novo precisa dar exatamente o mesmo.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, pctDemais, sanitizeDecimal, simboloMoeda, roundTo90, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
+import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, pctDemais, getMeliAdTypeRate, sanitizeDecimal, simboloMoeda, roundTo90, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
 import { comPotenciasV3, finalV3 } from "../potencias-v3";
 import { MELI_PRICE_STARTS, MELI_SHIPPING, MELI_WEIGHT_OPTIONS, PRINTERS, RETIRED_PRINTERS } from "../../src/lib/data";
@@ -373,8 +373,8 @@ describe("taxas de marketplace", () => {
   // escritas aqui de novo, à parte do motor: o que cada site cobra sobre o preço anunciado
   const cobra = {
     shopee: (p: number) => p < 9 ? p * 0.2 + p / 2 : p < 80 ? p * 0.2 + 4.5 : p < 100 ? p * 0.14 + 16 : p < 200 ? p * 0.14 + 20 : p * 0.14 + 26,
-    premium: (p: number) => p * 0.17 + envio300g(p),
-    classico: (p: number) => p * 0.12 + envio300g(p),
+    premium: (p: number) => p * 0.19 + envio300g(p),
+    classico: (p: number) => p * 0.14 + envio300g(p),
   };
   function venda(tipo: keyof typeof cobra, lucro: number, imposto: number, round: boolean, extra: FormAction[] = []) {
     let state: FormState = initialFormState(settings, "profissional", {});
@@ -444,6 +444,11 @@ describe("taxas de marketplace", () => {
     expect(pctDemais(v, "profissional", null, null)).toBe(true);
     expect(pctDemais({ ...v, proFixed: "60" }, "profissional", null, null)).toBe(false);
     expect(pctDemais(v, "basico", null, null)).toBe(false);
+  });
+
+  it("comissão do Mercado Livre: a da categoria, com 5 pontos a mais no Premium; sem escolha, a maior", () => {
+    const pct = (tipo: string, base = "") => getMeliAdTypeRate({ proMeliAdType: tipo, proMeliPct: base }).commissionPct;
+    expect([pct("classico"), pct("premium"), pct("classico", "11.5"), pct("premium", "11.5")]).toEqual([14, 19, 11.5, 16.5]);
   });
 
   it("margem de falha conta o desgaste, só quando ele está ligado", () => {

@@ -253,8 +253,8 @@ export function formReducer(state: FormState, action: FormAction): FormState {
 
     case "restore": {
       const snap = action.snapshot;
-      // orçamento salvo antes de existirem o cartão, a comissão e os custos fixos: não herda os do formulário aberto
-      let values: FormValues = { ...emptyValues(), ...state.values, proCardToggle: false, proCard: "", proCommissionToggle: false, proCommission: "", proFixedToggle: false, proFixed: "" };
+      // orçamento salvo antes de existirem a categoria do ML, o cartão, a comissão e os custos fixos: não herda os do formulário aberto
+      let values: FormValues = { ...emptyValues(), ...state.values, proMeliPct: "", proCardToggle: false, proCard: "", proCommissionToggle: false, proCommission: "", proFixedToggle: false, proFixed: "" };
       // valores salvos por cima; as taxas de marketplace sempre se recalculam pela faixa
       Object.entries(snap.values || {}).forEach(([id, val]) => {
         if (id === proFieldId("shopee") || id === proFieldId("meli")) return;

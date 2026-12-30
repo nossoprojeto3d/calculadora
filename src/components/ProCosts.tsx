@@ -1,7 +1,7 @@
 /* Custos do modo Profissional: cada item liga/desliga e só entra na conta se ligado. */
 import { Fragment, useEffect, useState } from "react";
 import { GearSix, Info } from "@phosphor-icons/react";
-import { COMPANY_COST_IDS, MELI_WEIGHT_OPTIONS, PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
+import { COMPANY_COST_IDS, MELI_CLASSICO_OPTIONS, MELI_PREMIUM_EXTRA, MELI_WEIGHT_OPTIONS, PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
 import {
   getPlateQty, brl, computeAutoWearValue, computeMeliFee, computeShopeeFee, getEffectiveHourlyRate,
   getMeliAdTypeRate, getMeliShipping, proFieldId, proToggleId, simboloMoeda,
@@ -244,6 +244,41 @@ function ShopeeBody({ calc, error }: { calc: Calculator; error: string | null })
   );
 }
 
+/** Comissão do Mercado Livre pela categoria: sem escolha vale a maior. */
+function MeliComissao({ calc }: { calc: Calculator }) {
+  const { state, set } = calc;
+  const [open, setOpen] = useState(false);
+  const { adType, commissionPct, chosen } = getMeliAdTypeRate(state.values);
+  const extra = adType === "premium" ? MELI_PREMIUM_EXTRA : 0;
+  const pct = (n: number) => `${n.toLocaleString("pt-BR")}%`;
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <p className="min-w-0 flex-1">
+          <span className="num block text-[14.5px] font-medium">{t("Comissão: {pct}", { pct: pct(commissionPct) })}</span>
+          <span className="block text-[13px] text-ink-3">{chosen ? t("Da categoria, escolhida por você") : t("A maior; a sua categoria pode ser menos")}</span>
+        </p>
+        <button type="button" className="link-acao shrink-0" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? t("Fechar") : t("Mudar comissão")}
+        </button>
+      </div>
+      {open && (
+        <>
+          <div className="mt-2.5 grid grid-cols-3 gap-2" role="group" aria-label={t("Comissão da categoria")}>
+            {MELI_CLASSICO_OPTIONS.map((n) => (
+              <button key={n} type="button" className="chip justify-center !px-0" aria-pressed={chosen === n}
+                onClick={() => set("proMeliPct", chosen === n ? "" : String(n))}>{pct(n + extra)}</button>
+            ))}
+          </div>
+          <a className="link-acao mt-2 inline-block" href="https://www.mercadolivre.com.br/landing/custos-de-venda/tarifas-de-venda" target="_blank" rel="noopener noreferrer">
+            {t("Ver a da minha categoria no Mercado Livre")}
+          </a>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** "300 g", "1,5 kg" */
 const weightLabel = (kg: number) => kg < 1 ? `${Math.round(kg * 1000)} g` : `${kg.toLocaleString("pt-BR")} kg`;
 
@@ -301,10 +336,11 @@ function MeliBody({ calc, error }: { calc: Calculator; error: string | null }) {
       </div>
       <div className="flex flex-col gap-2" role="group" aria-label={t("Faixa de preço do Mercado Livre")}>
         <TierOption active={state.meliTier === null} onClick={() => setMeliTier(null)}
-          title={t("Automática, pelo preço")} detail={auto ? `${tierName(auto.tier)}: ${t("{pct}% + envio", { pct: commissionPct })}` : undefined} />
+          title={t("Automática, pelo preço")} detail={auto ? `${tierName(auto.tier)}: ${t("{pct}% + envio", { pct: commissionPct.toLocaleString("pt-BR") })}` : undefined} />
         <TierOption active={state.meliTier === "custom"} onClick={() => setMeliTier("custom")} title={t("Personalizado")} />
       </div>
-      {state.meliTier === "custom" && <CustomRate prefix="proMeli" calc={calc} pctPlaceholder="17" />}
+      {state.meliTier === "custom" && <CustomRate prefix="proMeli" calc={calc} pctPlaceholder="19" />}
+      {state.meliTier === null && <MeliComissao calc={calc} />}
       {/* na faixa mais barata o envio é metade do preço, e não um valor fixo */}
       {state.meliTier === null && auto && auto.finalPrice > 0 && <MeliShipping calc={calc} value={auto.tier.fixedFee || auto.finalPrice / 2} />}
       {error ? <p className="error-text" role="alert">{error}</p> : <FeeSummary fee={fee} />}

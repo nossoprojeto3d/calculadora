@@ -69,8 +69,8 @@ O que mudou da V4 para cá (detalhes em Regras):
 - Arredondamento (29/12/2026, escolha do Junior): o real fica e os centavos viram ",90", para cima ou para baixo (desce no máximo 9 centavos). Antes subia até ",99", como na V3. Linha sem cartão no fim de "Seu lucro", sempre com o exemplo embaixo (o Junior quer discreto, mas que explique).
 - kWh abaixo de R$ 0,90 (`KWH_LOW`) mostra um aviso no próprio campo, só em real (opção escolhida pelo Junior). "Usar R$ 1,10" corrige também o valor das Configurações; "O meu está certo" grava `np3d_kwh_confirmed` e o aviso não volta.
 - Ao mudar a potência de uma impressora, ponha o valor antigo em `tests/potencias-v3.ts`: a comparação com a V3 roda com ele.
-- As taxas da Shopee e do Mercado Livre mudam com o tempo. Antes de alterar, confirme as regras atuais no site oficial e cite a fonte. A tabela de envio do Mercado Livre (`MELI_SHIPPING`) não abre para leitura automática: peça um print da ajuda/40538 ao Junior. Os valores atuais vieram de três cópias iguais (Hunter, Milewa e Terazi) e ainda não foram conferidos com o print.
-- Mercado Livre: comissão de 12% (Clássico) ou 17% (Premium) + envio pela tabela, conforme o preço e o peso. O peso é o da peça + 100 g de embalagem, ou o escolhido em "Mudar peso". Abaixo de R$ 19 o envio é no máximo metade do preço. Shopee: `SHOPEE_TIERS`, com a fonte oficial no comentário; abaixo de R$ 9 a taxa fixa é metade do preço.
+- As taxas da Shopee e do Mercado Livre mudam com o tempo. Antes de alterar, confirme as regras atuais no site oficial e cite a fonte. As páginas do Mercado Livre abrem pelo Claude no Chrome (ajuda/40538 para o envio, landing/custos-de-venda/tarifas-de-venda para a comissão por categoria); conferidas em 29/12/2026. Os valores atuais vieram de três cópias iguais (Hunter, Milewa e Terazi) e ainda não foram conferidos com o print.
+- Mercado Livre: comissão pela categoria (`MELI_CLASSICO_OPTIONS`, 10% a 14% no Clássico, +5 no Premium; sem escolha vale a maior, para o lucro nunca faltar) + envio pela tabela, conforme o preço e o peso. O peso é o da peça + 100 g de embalagem, ou o escolhido em "Mudar peso". Abaixo de R$ 19 o envio é no máximo metade do preço. Shopee: `SHOPEE_TIERS`, com a fonte oficial no comentário; abaixo de R$ 9 a taxa fixa é metade do preço.
 - O jsPDF vem do npm e só carrega no primeiro clique em "PDF" (import dinâmico).
 - Se adicionar um script ou domínio externo, atualize a CSP em `vite.config.ts`.
 - O orçamento para o cliente nunca pode mostrar custos, lucro, taxas ou valor-hora (o teste e2e 10 confere).
@@ -129,7 +129,7 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 18. Balão das Configurações: aparece para quem nunca as abriu, depois do aviso de cookies, e some de vez ao abrir ou fechar.
 19. WhatsApp da loja: "62993152843" vira "(62) 99315-2843" ao digitar e no número já salvo.
 20. Lucro: a seção "Seu lucro" mostra quanto do preço é lucro; a mensagem e o PDF do completo levam a mesma %.
-21. Mercado Livre: mudar o peso muda o envio e o preço.
+21. Mercado Livre: mudar o peso muda o envio e o preço; mudar a comissão muda a taxa e o preço.
 22. Cartão, custos fixos e impostos: os atalhos preenchem a %, os subtotais "Custo do produto" e "Custo da empresa" somam certo e o "i" de cada custo abre o balão no mouse e no toque, um por vez, sem ligar o custo; fecha tocando fora ou com Esc.
 
 ## A fazer
@@ -137,7 +137,6 @@ Usado pelo `/conferir-site`, no celular e no desktop (automatizado em `tests/e2e
 Levantado em 28/12/2026. Ao concluir um item, apague a linha daqui.
 
 - [ ] **Junior:** fazer um orçamento num celular de verdade, abrindo pelo link do Instagram, e ver se o teclado cobre algum campo. Os celulares simulados não pegam isso.
-- [ ] **Junior:** mandar um print da ajuda/40538 do Mercado Livre, para conferir a tabela de envio (`MELI_SHIPPING`), que hoje vem de três cópias de terceiros.
 - [ ] **A partir de 25/01/2027:** ler no Google Analytics onde as pessoas param (`calculo_incompleto`, `orcamento_salvo`, `clique_whatsapp`, `custo_ligado`) antes de mexer no layout. Comparar só dados a partir de 29/12/2026.
 - [ ] Fazer um backup oficial da versão de 28/12/2026 (o último é de 24/12). Não apagar o da V4 sem perguntar.
 - [ ] Baixa prioridade: em telas de 320 px o subtítulo do cabeçalho corta ("Calculadora de impress…") e, com zoom de 200%, a página rola para o lado.
