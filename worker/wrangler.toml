@@ -10,7 +10,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "calculadora"
-database_id = "PENDENTE"
+database_id = "a559ab7f-b3ba-4bea-8177-a0ee78aa06b2"
 
 [[services]]
 binding = "CORREIO"
