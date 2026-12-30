@@ -37,7 +37,7 @@ export const DECIMAL_FIELDS = new Set([
 ]);
 
 /** kWh e porcentagens: "1.234" é decimal, não mil duzentos e trinta e quatro. */
-const SEM_MILHAR = new Set(["kwhPrice", "marginPct", "proFailure", "proCard", "proFixed", "proTaxes", "proShopeeCustomPct", "proMeliCustomPct"]);
+const SEM_MILHAR = new Set(["kwhPrice", "marginPct", "proFailure", "proCard", "proCommission", "proFixed", "proTaxes", "proShopeeCustomPct", "proMeliCustomPct"]);
 
 /** Dígitos antes da vírgula: segura erro de digitação, que gerava preço de trilhões e quebrava a tela. */
 const MAX_DIGITOS: Record<string, number> = { kwhPrice: 3, pricePerKg: 5, printGrams: 6, marginPct: 4, customPrinterPower: 5 };
@@ -253,8 +253,8 @@ export function formReducer(state: FormState, action: FormAction): FormState {
 
     case "restore": {
       const snap = action.snapshot;
-      // orçamento salvo antes de existirem o cartão e os custos fixos: não herda os do formulário aberto
-      let values: FormValues = { ...emptyValues(), ...state.values, proCardToggle: false, proCard: "", proFixedToggle: false, proFixed: "" };
+      // orçamento salvo antes de existirem o cartão, a comissão e os custos fixos: não herda os do formulário aberto
+      let values: FormValues = { ...emptyValues(), ...state.values, proCardToggle: false, proCard: "", proCommissionToggle: false, proCommission: "", proFixedToggle: false, proFixed: "" };
       // valores salvos por cima; as taxas de marketplace sempre se recalculam pela faixa
       Object.entries(snap.values || {}).forEach(([id, val]) => {
         if (id === proFieldId("shopee") || id === proFieldId("meli")) return;

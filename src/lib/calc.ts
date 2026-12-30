@@ -187,17 +187,27 @@ export function computeAutoWearValue(v: FormValues) {
 // ---------------------------------------------------------
 
 /** Custos que são % do preço final; as alíquotas somam e vão juntas no denominador. */
-const PRICE_PCT_IDS: ProCostId[] = ["card", "fixed", "taxes"];
+const PRICE_PCT_IDS: ProCostId[] = ["card", "commission", "fixed", "taxes"];
 
-/** Alíquota somada (0–0,99) do cartão, dos custos fixos e dos impostos ligados no modo Profissional. */
+/** Soma digitada (sem teto) dos custos ligados que são % do preço. */
+const pricePctSum = (v: FormValues, mode: Mode) => mode !== "profissional" ? 0
+  : PRICE_PCT_IDS.reduce((sum, id) => sum + (bool(v, proToggleId(id)) ? Math.max(parseFloat(str(v, proFieldId(id))) || 0, 0) : 0), 0);
+
+/** Com 99% ou mais do preço em custos, nenhum preço fecha a conta (soma a comissão do marketplace ligado). */
+export function pctDemais(v: FormValues, mode: Mode, shopeeTier: ShopeeTier, meliTier: MeliTier) {
+  if (mode !== "profissional") return false;
+  const menor = (which: Marketplace, choice: ShopeeTier | MeliTier) =>
+    bool(v, proToggleId(which)) ? Math.min(...getTiers(v, which, choice).map((x) => x.commissionPct)) : 0;
+  return pricePctSum(v, mode) + menor("shopee", shopeeTier) + menor("meli", meliTier) >= 99;
+}
+
+/** Alíquota somada (0–0,99) do cartão, da comissão, dos custos fixos e dos impostos ligados no modo Profissional. */
 export function getTaxRate(v: FormValues, mode: Mode) {
-  if (mode !== "profissional") return 0;
-  const pct = PRICE_PCT_IDS.reduce((sum, id) => sum + (bool(v, proToggleId(id)) ? Math.max(parseFloat(str(v, proFieldId(id))) || 0, 0) : 0), 0);
-  return Math.min(pct, 99) / 100;
+  return Math.min(pricePctSum(v, mode), 99) / 100;
 }
 
 /**
- * Valor em R$ (por peça) de um custo profissional digitado (sem Shopee/ML/Cartão/Custos fixos/Impostos).
+ * Valor em R$ (por peça) de um custo profissional digitado (sem Shopee/ML e sem os que são % do preço).
  * O tempo de preparo é da mesa inteira e se divide entre as peças; os demais
  * custos já são digitados por peça.
  */
@@ -384,9 +394,10 @@ export function validateAll(v: FormValues, mode: Mode): Validation {
     rules.unshift({ id: "customPrinterPower", test: (x) => x !== "" && Number(x) > 0 });
   }
   if (mode === "profissional") {
+    const semConta = pricePctSum(v, mode) >= 99;
     PRO_COSTS.forEach((cost) => {
       if (!bool(v, proToggleId(cost.id))) return;
-      rules.push({ id: proFieldId(cost.id), test: (x) => x !== "" && Number(x) > 0 });
+      rules.push({ id: proFieldId(cost.id), test: (x) => x !== "" && Number(x) > 0 && !(semConta && PRICE_PCT_IDS.includes(cost.id)) });
     });
   }
 
@@ -523,7 +534,7 @@ export function calculate(rawValues: FormValues, mode: Mode, settings: StoreSett
     ? parseFloat(str(v, "marginFixed")) || 0
     : marginBase * ((parseFloat(str(v, "marginPct")) || 0) / 100);
 
-  // 9) cartão, custos fixos e impostos: % sobre o preço final → preço = (tudo o mais) ÷ (1 − alíquota)
+  // 9) cartão, comissão, custos fixos e impostos: % sobre o preço final → preço = (tudo o mais) ÷ (1 − alíquota)
   const taxRate = proMode ? getTaxRate(v, mode) : 0;
   // começo da faixa de cima, quando o preço não cabe na de baixo (ver pickTier)
   const minPrice = !proMode ? 0

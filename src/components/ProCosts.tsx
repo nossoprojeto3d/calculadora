@@ -1,5 +1,5 @@
 /* Custos do modo Profissional: cada item liga/desliga e só entra na conta se ligado. */
-import { useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { GearSix, Info } from "@phosphor-icons/react";
 import { COMPANY_COST_IDS, MELI_WEIGHT_OPTIONS, PRO_COSTS, SHOPEE_TIERS, type FeeTier, type ProCost } from "../lib/data";
 import {
@@ -11,27 +11,57 @@ import { track } from "../lib/storage";
 import type { Calculator } from "../lib/useCalculator";
 import { InputField } from "./ui";
 
+const DICA_LARGURA = 300;
+
 export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSettings: () => void }) {
-  const { state, resolved, toggle } = calc;
+  const { state, resolved, demais, toggle } = calc;
   const isOn = (cost: ProCost) => state.values[proToggleId(cost.id)] === true;
   const shown = (cost: ProCost) => {
     const value = Number(resolved[proFieldId(cost.id)] ?? 0);
     if (!(value > 0)) return null;
     return cost.unit === "percent" ? `${String(value).replace(".", ",")}%` : cost.unit === "laborMinutes" ? `${String(value).replace(".", ",")} min` : brl(value);
   };
-  const [fixo, setFixo] = useState(false);
-  const [mouse, setMouse] = useState(false);
-  const explica = fixo || mouse;
+  // um balão por vez: o mouse mostra enquanto está em cima; o clique ou o toque fixa
+  const [dica, setDica] = useState<{ id: string; fixa: boolean; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!dica) return;
+    const fora = (e: PointerEvent) => { if (!(e.target as Element).closest?.("[data-dica]")) setDica(null); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setDica(null); };
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", tecla); };
+  }, [dica]);
+  const abrirDica = (id: string, el: HTMLElement, fixa: boolean) => {
+    const caixa = el.offsetParent as HTMLElement;
+    const largura = Math.min(DICA_LARGURA, caixa.clientWidth);
+    const x = Math.min(Math.max(el.offsetLeft + el.offsetWidth / 2 - largura / 2, 0), caixa.clientWidth - largura);
+    setDica({ id, fixa, x, y: el.offsetTop + el.offsetHeight });
+  };
+  const botaoDica = (id: string, nome: string, classe: string) => (
+    <button type="button" data-dica={id} className={`flex h-11 shrink-0 items-center justify-center ${classe}`} aria-label={nome}
+      aria-expanded={dica?.id === id} aria-describedby={dica?.id === id ? `dica-${id}` : undefined}
+      onClick={(e) => { if (dica?.id === id && dica.fixa) setDica(null); else abrirDica(id, e.currentTarget, true); }}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse" && !dica?.fixa) abrirDica(id, e.currentTarget, false); }}
+      onPointerLeave={() => setDica((d) => (d?.fixa ? d : null))}><Info size={16} aria-hidden="true" /></button>
+  );
+  const balao = (id: string, texto: string) => dica?.id === id && (
+    <p id={`dica-${id}`} role="tooltip" className="dica" style={{ left: dica.x, top: dica.y, width: `min(${DICA_LARGURA}px, 100%)` }}>{texto}</p>
+  );
   const grupo = (custos: ProCost[]) => (
     <>
       <div className="flex flex-wrap gap-2">
         {custos.map((cost) => (
-          <button key={cost.id} id={proToggleId(cost.id)} type="button" role="switch" aria-checked={isOn(cost)} aria-label={t(cost.label)}
-            className="chip" onClick={() => { if (!isOn(cost)) track("custo_ligado", { opcao: cost.id }); toggle(cost.id, !isOn(cost)); }}>
+          <div key={cost.id} className="flex max-w-full">
+          <button id={proToggleId(cost.id)} type="button" role="switch" aria-checked={isOn(cost)} aria-label={t(cost.label)}
+            className="chip !pr-10" onClick={() => { if (!isOn(cost)) track("custo_ligado", { opcao: cost.id }); toggle(cost.id, !isOn(cost)); }}>
             {t(cost.label)}{isOn(cost) && shown(cost) && <strong className="num font-semibold">{shown(cost)}</strong>}
           </button>
+          {/* fica por cima do canto direito do chip */}
+          {botaoDica(cost.id, t("O que é {custo}?", { custo: t(cost.label) }), `-ml-10 w-10 ${isOn(cost) ? "text-accent-ink" : "text-ink-3"}`)}
+          </div>
         ))}
       </div>
+      {custos.map((cost) => <Fragment key={cost.id}>{balao(cost.id, t(cost.hint))}</Fragment>)}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 empty:hidden">
         {custos.filter(isOn).map((cost) => (
           <div key={cost.id} className="cartao flex flex-col gap-3 md:last:odd:col-span-2" data-field={proFieldId(cost.id)}>
@@ -44,23 +74,21 @@ export function ProCosts({ calc, onOpenSettings }: { calc: Calculator; onOpenSet
   );
   return (
     <>
-      <div role="group" aria-labelledby="custos-produto" className="flex flex-col gap-3">
-        <h3 id="custos-produto" className="label">{t("Custos do produto")}</h3>
+      <div role="group" aria-labelledby="custos-produto" className="relative flex flex-col gap-3">
+        <div className="flex items-center">
+          <h3 id="custos-produto" className="label">{t("Custos do produto")}</h3>
+          {botaoDica("produto", t("O que são custos do produto?"), "-my-3 w-11 text-ink-3")}
+        </div>
+        {balao("produto", t("O que você gasta para fazer a peça e deixar pronta. O filamento e a energia já entram sozinhos."))}
         {grupo(PRO_COSTS.filter((c) => !COMPANY_COST_IDS.includes(c.id)))}
       </div>
-      <div role="group" aria-labelledby="custos-empresa" className="flex flex-col gap-3">
+      <div role="group" aria-labelledby="custos-empresa" className="relative flex flex-col gap-3">
         <div className="flex items-center">
           <h3 id="custos-empresa" className="label">{t("Custos da empresa")}</h3>
-          {/* o mouse mostra enquanto está em cima; o clique (ou o toque) fixa, e outro fecha */}
-          <button type="button" className="-my-3 flex size-11 items-center justify-center text-accent-text" aria-label={t("O que são custos da empresa?")}
-            aria-expanded={explica} aria-controls="explica-empresa" onClick={() => { setFixo(!fixo); if (fixo) setMouse(false); }}
-            onPointerEnter={(e) => { if (e.pointerType === "mouse") setMouse(true); }} onPointerLeave={() => setMouse(false)}><Info size={18} aria-hidden="true" /></button>
+          {botaoDica("empresa", t("O que são custos da empresa?"), "-my-3 w-11 text-ink-3")}
         </div>
-        {explica && (
-          <p id="explica-empresa" className="hint cartao !text-ink-2">
-            {t("É o que você paga para vender e manter o negócio, mesmo sem estar na peça: taxa do cartão ou do marketplace, impostos e custos fixos, como aluguel, internet, assinaturas, ferramentas e divulgação. Saem de cada venda, por isso são uma % do preço.")}
-          </p>
-        )}
+        {balao("empresa", t("É o que você paga para vender e manter o negócio, mesmo sem estar na peça: taxa do cartão ou do marketplace, frete, comissão, impostos e custos fixos, como aluguel, internet, assinaturas, ferramentas e divulgação. Saem de cada venda, por isso quase todos são uma % do preço."))}
+        {demais && <p className="error-text" role="alert">{t("As porcentagens somam quase todo o preço ou mais: diminua alguma.")}</p>}
         {grupo(PRO_COSTS.filter((c) => COMPANY_COST_IDS.includes(c.id)))}
       </div>
     </>
@@ -76,7 +104,7 @@ function CostBody({ cost, calc, hasError, onOpenSettings }: { cost: ProCost; cal
   if (cost.id === "shopee") return <ShopeeBody calc={calc} error={errorText} />;
   if (cost.id === "meli") return <MeliBody calc={calc} error={errorText} />;
 
-  let hint: React.ReactNode = cost.hint ? t(cost.hint) : cost.hint;
+  let hint: React.ReactNode; // só o que depende dos números; a explicação do custo fica no "i"
   if (cost.id === "wear") {
     const d = computeAutoWearValue(v);
     if (d) {
@@ -145,7 +173,7 @@ function CostBody({ cost, calc, hasError, onOpenSettings }: { cost: ProCost; cal
                 onClick={() => set(fieldId, String(s))}>{String(s).replace(".", ",")}%</button>
             ))}
           </div>
-          <p className="hint">{hint}</p>
+          {hint && <p className="hint">{hint}</p>}
         </>
       )}
     </>
@@ -212,7 +240,6 @@ function ShopeeBody({ calc, error }: { calc: Calculator; error: string | null })
       </div>
       {state.shopeeTier === "custom" && <CustomRate prefix="proShopee" calc={calc} pctPlaceholder="20" />}
       {error ? <p className="error-text" role="alert">{error}</p> : <FeeSummary fee={fee} />}
-      <p className="hint">{t("Vende como CPF e passou de 450 pedidos em 90 dias? A Shopee cobra mais R$ 3 por item: some no valor fixo em Personalizado.")}</p>
     </>
   );
 }

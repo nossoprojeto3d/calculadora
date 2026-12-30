@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { PRO_COSTS, type ProCostId } from "./data";
 import type { Mesa } from "./fatiador";
 import {
-  calculate, getProgressItems, proFieldId, proToggleId, resolveDerived, validateAll, type Mode, type StoreSettings, usarMoeda } from "./calc";
+  calculate, pctDemais, getProgressItems, proFieldId, proToggleId, resolveDerived, validateAll, type Mode, type StoreSettings, usarMoeda } from "./calc";
 import { formReducer, initialFormState, type SavedFormState } from "./form";
 import {
   KEYS, budgetEntry, loadCustomPrinter, loadHistory, loadMode, loadStoreLogo, loadStoreSettings, newBudgetId, remove,
@@ -76,6 +76,7 @@ export function useCalculator(idioma: Idioma = "pt-BR") {
     return calculate(values, state.mode, settings, state.shopeeTier, state.meliTier);
   }, [fullResult, pendingPro, state.values, state.mode, settings, state.shopeeTier, state.meliTier, idioma]);
   const complete = !!fullResult;
+  const demais = pctDemais(state.values, state.mode, state.shopeeTier, state.meliTier);
   const progress = useMemo(() => getProgressItems(resolved, state.mode), [resolved, state.mode, idioma]);
 
   const captureState = useCallback((): SavedFormState => {
@@ -210,7 +211,7 @@ export function useCalculator(idioma: Idioma = "pt-BR") {
 
   return {
     storeLogo, updateStoreLogo, productPhoto, setProductPhoto,
-    state, resolved, validation, result, complete, pendingPro, progress, settings, history, budgetId, toast, clearedBackup,
+    state, resolved, validation, result, complete, pendingPro, demais, progress, settings, history, budgetId, toast, clearedBackup,
     set, toggle, setMode, submit, clearAll, fillExample, updateSettings,
     applySliced: (plate: Mesa) => dispatch({ type: "sliced", plate }),
     setShopeeTier: (tier: typeof state.shopeeTier) => dispatch({ type: "shopeeTier", tier }),

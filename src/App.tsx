@@ -683,7 +683,7 @@ function ClientSection({ calc }: { calc: ReturnType<typeof useCalculator> }) {
 function PriceDock({ calc, share, onCalculate, onJumpTo }: {
   calc: ReturnType<typeof useCalculator>; share: Compartilhar; onCalculate: () => void; onJumpTo: (id: string) => void;
 }) {
-  const { result, progress, pendingPro } = calc;
+  const { result, progress, pendingPro, demais } = calc;
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const [panelVisible, setPanelVisible] = useState(true);
@@ -755,7 +755,7 @@ function PriceDock({ calc, share, onCalculate, onJumpTo }: {
       <div className="mx-auto flex max-w-[640px] flex-col gap-2 px-4 pt-3">
         {result ? (
           <>
-            {!share.ready ? <FaltaPreencher pendingPro={pendingPro} onJumpTo={onJumpTo} /> : null}
+            {!share.ready ? <FaltaPreencher pendingPro={pendingPro} demais={demais} onJumpTo={onJumpTo} /> : null}
             {!panelVisible && (
               <button type="button" className="flex items-baseline justify-between gap-3 text-left" aria-label={t("Ver orçamento")}
                 onClick={() => document.getElementById("orcamento")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })}>

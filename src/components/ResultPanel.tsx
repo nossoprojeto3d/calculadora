@@ -14,7 +14,7 @@ import { Acoes, type Compartilhar } from "./Acoes";
 const SLICE_COLORS: Record<string, string> = {
   wear: "var(--c-wear)", labor: "var(--c-labor)", failure: "var(--c-failure)", packaging: "var(--c-packaging)",
   materials: "var(--c-materials)", shopee: "var(--c-shopee)", meli: "var(--c-meli)", shipping: "var(--c-shipping)",
-  card: "var(--c-card)", fixed: "var(--c-fixed)", taxes: "var(--c-taxes)",
+  card: "var(--c-card)", commission: "var(--c-commission)", fixed: "var(--c-fixed)", taxes: "var(--c-taxes)",
 };
 
 /** Sem cor = subtotal de um grupo. */
@@ -52,7 +52,7 @@ function classeDoPreco(valor: number) {
 export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }: {
   calc: Calculator; share: Compartilhar; onJumpTo: (id: string) => void; onOpenSettings: () => void; onExample: () => void;
 }) {
-  const { result: r, progress, settings, state, storeLogo, pendingPro } = calc;
+  const { result: r, progress, settings, state, storeLogo, pendingPro, demais } = calc;
   const { ready, version, setVersion, forClient } = share;
   const desktop = useIsDesktop();
   // no celular a etiqueta fica no alto e só com o preço: custos e lucro abrem no toque
@@ -281,7 +281,7 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
 
         {desktop && (
           <div className="rp-mt mt-4 flex flex-none flex-col gap-2.5">
-            {r && !ready && <FaltaPreencher pendingPro={pendingPro} onJumpTo={onJumpTo} />}
+            {r && !ready && <FaltaPreencher pendingPro={pendingPro} demais={demais} onJumpTo={onJumpTo} />}
             <Acoes calc={calc} share={share} />
           </div>
         )}
@@ -291,13 +291,13 @@ export function ResultPanel({ calc, share, onJumpTo, onOpenSettings, onExample }
 }
 
 /** Custo profissional ligado e vazio: o preço ainda não conta com ele. */
-export function FaltaPreencher({ pendingPro, onJumpTo }: { pendingPro: Calculator["pendingPro"]; onJumpTo: (id: string) => void }) {
+export function FaltaPreencher({ pendingPro, demais, onJumpTo }: { pendingPro: Calculator["pendingPro"]; demais: boolean; onJumpTo: (id: string) => void }) {
   if (!pendingPro.length) return null;
   return (
     <button type="button" onClick={() => onJumpTo(proFieldId(pendingPro[0].id))} className="rp-reminder lembrete">
       <Warning size={18} className="shrink-0" aria-hidden="true" />
-      <span className="flex-1">{t("Falta preencher:")} {pendingPro.map((c) => t(c.label)).join(", ")}. {t("O preço ainda não conta")} {pendingPro.length > 1 ? t("esses custos") : t("esse custo")}.</span>
-      <span className="font-semibold text-accent-text">{t("Preencher")}</span>
+      <span className="flex-1">{demais ? t("As porcentagens somam quase todo o preço ou mais: diminua alguma.") : <>{t("Falta preencher:")} {pendingPro.map((c) => t(c.label)).join(", ")}. {t("O preço ainda não conta")} {pendingPro.length > 1 ? t("esses custos") : t("esse custo")}.</>}</span>
+      <span className="font-semibold text-accent-text">{demais ? t("Ajustar") : t("Preencher")}</span>
     </button>
   );
 }

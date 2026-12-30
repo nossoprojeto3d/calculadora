@@ -126,7 +126,7 @@ export const DEFAULT_JOB_NAME = "Peça personalizada";
 
 export type ProCostId =
   | "wear" | "labor" | "failure" | "packaging" | "materials"
-  | "shopee" | "meli" | "shipping" | "card" | "fixed" | "taxes";
+  | "shopee" | "meli" | "shipping" | "card" | "commission" | "fixed" | "taxes";
 
 export interface ProCost {
   id: ProCostId;
@@ -137,6 +137,7 @@ export interface ProCost {
   placeholder: string;
   /** usado só no texto do WhatsApp */
   emoji: string;
+  /** explicação do "i": o que é e quando ligar */
   hint: string;
   fieldLabel?: string;
   errorText?: string;
@@ -147,40 +148,43 @@ export interface ProCost {
 // das linhas no orçamento (WhatsApp e PDF) e na composição do preço.
 export const PRO_COSTS: ProCost[] = [
   { id: "wear",      label: "Desgaste da máquina", unit: "currency", placeholder: "5,00", emoji: "🔧",
-    hint: "Calculado sozinho com o preço médio e a vida útil da impressora." },
+    hint: "Um pouquinho do preço da impressora em cada peça: bico, correias e a própria máquina gastam com o uso. Ligue para ter dinheiro quando precisar de manutenção ou de outra impressora. Calculamos sozinho pelo preço e pela vida útil dela." },
   { id: "labor",     label: "Mão de obra",         unit: "laborMinutes", fieldLabel: "Tempo de preparo",
     errorText: "Informe o tempo de preparo, em minutos.", placeholder: "15", emoji: "🧑‍🔧",
-    hint: "" },
+    hint: "O seu tempo de trabalho: fatiar, preparar a mesa, tirar suportes, lixar, pintar e montar. Some os minutos da mesa inteira, sem contar a impressão. Ligue se você quer receber pelo trabalho além do lucro." },
   { id: "failure",   label: "Margem de falha",     unit: "percent",  placeholder: "10", emoji: "⚠️",
-    hint: "% sobre filamento, energia e desgaste (se ligado), pra cobrir peças que falham. O comum é entre 5% e 15%.",
+    hint: "Uma reserva para as peças que dão errado e vão para o lixo. É uma % sobre filamento, energia e desgaste (se ligado). O comum é 5% a 15%: use mais em peça alta, fina ou demorada.",
     shortcuts: [5, 10, 15] },
   { id: "packaging", label: "Embalagem",           unit: "currency", placeholder: "3,00", emoji: "🎁",
-    hint: "Caixa, plástico bolha, fita, etiqueta, sacola: tudo o que você gasta pra embalar." },
+    hint: "Tudo o que você gasta para embalar uma peça: caixa, sacola, plástico bolha, fita e etiqueta. Ligue se a peça sai embalada." },
   { id: "materials", label: "Materiais e insumos", unit: "currency", placeholder: "5,00", emoji: "🧲",
-    hint: "Ímã, cola, tinta, parafusos e outros insumos além do filamento." },
+    hint: "O que vai na peça além do filamento: argola, ímã, parafuso, cola, tinta, NFC. Coloque o valor gasto em cada peça." },
   { id: "shopee",    label: "Taxa Shopee",         unit: "currency", placeholder: "4,00", emoji: "🛒",
-    hint: "A faixa acompanha o preço e a taxa é calculada sozinha." },
+    hint: "O que a Shopee desconta de cada venda: comissão + valor fixo, pela faixa do preço. Ligue só se for vender lá. Vende como CPF e passou de 450 pedidos em 90 dias? São mais R$ 3 por item: use Personalizado." },
   { id: "meli",      label: "Taxa Mercado Livre",  unit: "currency", placeholder: "10,00", emoji: "🛍️",
-    hint: "Comissão do tipo de anúncio + envio, já embutidos no preço final." },
+    hint: "O que o Mercado Livre desconta de cada venda: comissão + envio. Ligue só se for vender lá. A comissão muda por categoria (em geral 10% a 14% no Clássico e 15% a 19% no Premium): se a sua for outra, use Personalizado e some o envio no valor fixo." },
   { id: "shipping",  label: "Frete",               unit: "currency", placeholder: "15,00", emoji: "🚚",
-    hint: "Valor do frete que você paga ou repassa ao cliente. Não gera lucro." },
+    hint: "O envio que sai do seu bolso, por peça. Entra no preço, mas não gera lucro. Não ligue se o cliente paga o frete à parte." },
   { id: "card",      label: "Taxa do cartão",      unit: "percent",  placeholder: "5", emoji: "💳",
-    hint: "% que a maquininha ou o link de pagamento cobra sobre o preço final. Muda no débito, no crédito e no parcelado: confira a sua.",
+    hint: "O que a maquininha ou o link de pagamento desconta da venda. Muda no débito, no crédito e no parcelado: confira a sua. Não ligue se o cliente paga no Pix ou em dinheiro.",
     shortcuts: [2, 5, 10] },
+  { id: "commission", label: "Comissão de venda", unit: "percent",  placeholder: "10", emoji: "🤝",
+    hint: "A parte de quem vende por você: loja parceira, vendedor ou afiliado. É uma % do preço combinada antes. Ligue só quando outra pessoa fizer a venda.",
+    shortcuts: [5, 10, 30] },
   { id: "fixed",     label: "Custos fixos",        unit: "percent",  placeholder: "5", emoji: "🏠",
-    hint: "% do preço para pagar as contas do mês. Para achar a sua: contas do mês ÷ vendas do mês × 100.",
+    hint: "As contas que chegam todo mês, vendendo ou não: internet, aluguel, assinaturas, ferramentas e divulgação. Para achar a sua %: contas do mês ÷ vendas do mês × 100. Exemplo: R$ 200 de contas e R$ 2.000 de vendas = 10%.",
     shortcuts: [5, 10, 15] },
   { id: "taxes",     label: "Impostos",            unit: "percent",  placeholder: "6", emoji: "🏛️",
-    hint: "% sobre o preço final. No Simples, começa em 4% (comércio) ou 4,5% (indústria). No MEI: guia do mês ÷ vendas do mês × 100.",
+    hint: "O imposto que a empresa paga sobre a venda. No Simples, começa em 4% (comércio) ou 4,5% (indústria). No MEI: guia do mês ÷ vendas do mês × 100. Na dúvida, pergunte ao seu contador.",
     shortcuts: [4, 4.5, 6] },
 ];
 
 // Custos que entram na base da margem de lucro (geram lucro proporcional).
-// Os demais (Shopee, Mercado Livre, Frete, Cartão, Custos fixos, Impostos) só são repassados.
+// Os demais (Shopee, Mercado Livre, Frete, Cartão, Comissão, Custos fixos, Impostos) só são repassados.
 export const GROUP1_PRO_COST_IDS: ProCostId[] = ["wear", "labor", "failure", "packaging", "materials"];
 
 // Custo da empresa: o que vender e manter o negócio cobram. O resto é custo do produto.
-export const COMPANY_COST_IDS: ProCostId[] = ["shopee", "meli", "card", "fixed", "taxes"];
+export const COMPANY_COST_IDS: ProCostId[] = ["shopee", "meli", "shipping", "card", "commission", "fixed", "taxes"];
 
 // ---------------------------------------------------------
 // SHOPEE: comissão + taxa fixa pela faixa do preço (tabela CNPJ, em vigor

@@ -3,7 +3,7 @@
 // (gerados por tests/parity); o motor novo precisa dar exatamente o mesmo.
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, sanitizeDecimal, simboloMoeda, roundTo90, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
+import { brl, calculate, getMeliShipping, lucroComPct, defaultStoreSettings, moedaAtiva, pickTier, pctDemais, sanitizeDecimal, simboloMoeda, roundTo90, usarMoeda, whatsAppHref, type StoreSettings } from "../../src/lib/calc";
 import { formReducer, initialFormState, type FormAction, type FormState } from "../../src/lib/form";
 import { comPotenciasV3, finalV3 } from "../potencias-v3";
 import { MELI_PRICE_STARTS, MELI_SHIPPING, MELI_WEIGHT_OPTIONS, PRINTERS, RETIRED_PRINTERS } from "../../src/lib/data";
@@ -434,6 +434,18 @@ describe("taxas de marketplace", () => {
     expect([valor("card"), valor("fixed"), valor("taxes")].map((x) => +x.toFixed(6))).toEqual([0.05, 0.05, 0.045]);
   });
 
+  it("comissão de venda sai do preço, e porcentagens que passam do preço não geram orçamento", () => {
+    const pct = (cost: "commission" | "fixed", id: string, value: string): FormAction[] => [{ type: "toggle", cost, on: true, settings }, { type: "set", id, value }];
+    const semShopee: FormAction = { type: "toggle", cost: "shopee", on: false, settings };
+    const r = venda("shopee", 20, 0, false, [...pct("commission", "proCommission", "30"), semShopee]);
+    expect(r.finalPrice * 0.7).toBeCloseTo(r.baseCost + 20, 8);
+    expect(venda("shopee", 20, 0, false, [...pct("commission", "proCommission", "30"), ...pct("fixed", "proFixed", "75"), semShopee])).toBeNull();
+    const v = { proShopeeToggle: true, proFixedToggle: true, proFixed: "85" };
+    expect(pctDemais(v, "profissional", null, null)).toBe(true);
+    expect(pctDemais({ ...v, proFixed: "60" }, "profissional", null, null)).toBe(false);
+    expect(pctDemais(v, "basico", null, null)).toBe(false);
+  });
+
   it("margem de falha conta o desgaste, só quando ele está ligado", () => {
     const falha: FormAction[] = [{ type: "toggle", cost: "failure", on: true, settings }, { type: "set", id: "proFailure", value: "10" }];
     const desgaste: FormAction[] = [{ type: "toggle", cost: "wear", on: true, settings }, { type: "set", id: "proWear", value: "3" }];
@@ -444,13 +456,15 @@ describe("taxas de marketplace", () => {
 
   it("orçamento salvo antes da taxa do cartão não herda a do formulário aberto", () => {
     let s = initialFormState(settings, "profissional", {});
-    const antigo = { ...s.values }; delete antigo.proCardToggle; delete antigo.proCard; delete antigo.proFixedToggle; delete antigo.proFixed;
+    const antigo = { ...s.values }; delete antigo.proCardToggle; delete antigo.proCard; delete antigo.proFixedToggle; delete antigo.proFixed; delete antigo.proCommissionToggle; delete antigo.proCommission;
     s = formReducer(s, { type: "toggle", cost: "card", on: true, settings });
     s = formReducer(s, { type: "set", id: "proCard", value: "5" });
     s = formReducer(s, { type: "toggle", cost: "fixed", on: true, settings });
+    s = formReducer(s, { type: "toggle", cost: "commission", on: true, settings });
     s = formReducer(s, { type: "restore", snapshot: { mode: "profissional", shopeeTier: null, meliTier: null, values: antigo } } as FormAction);
     expect(s.values.proCardToggle).toBe(false);
     expect(s.values.proFixedToggle).toBe(false);
+    expect(s.values.proCommissionToggle).toBe(false);
   });
 
   it("preço que não cabe em faixa nenhuma começa na faixa de cima", () => {
